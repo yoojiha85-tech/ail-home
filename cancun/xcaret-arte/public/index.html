@@ -96,6 +96,15 @@ footer{padding:30px 0 90px;text-align:center;color:var(--mute);font-size:.8rem}
 .pact{display:flex;gap:6px;margin-top:8px}
 .pact button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;font-size:.82rem}
 .pact .ok{background:#2e8b57;color:#fff;border-color:#2e8b57}.pact .no{background:#fff;color:#c0392b;border-color:#c0392b}
+.cp-item{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:#fff;overflow:hidden}
+.cp-item summary{cursor:pointer;padding:14px 18px;font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.cp-item summary::-webkit-details-marker{display:none}
+.cp-item summary::after{content:"＋";color:var(--rose-d);font-weight:700}
+.cp-item[open] summary::after{content:"－"}
+.cp-tag{display:inline-block;font-size:.72rem;padding:2px 9px;border-radius:999px;background:#fbeaea;color:var(--rose-d);margin-right:8px}
+.cp-body{padding:0 18px 16px;white-space:pre-wrap;font-size:.92rem;line-height:1.75;color:#4a5255}
+.ptag.pubtag{background:#e6f4ec;color:#1f6b45}
+.pact .pub{background:#fff;color:#1f6b45;border-color:#2e8b57}
 textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:inherit}
 </style>
 </head>
@@ -210,6 +219,16 @@ textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);bo
   </div>
 </section>
 
+<!-- 승인 + 고객 공개로 켠 항목만 표시. 없으면 숨김 -->
+<section id="custPolicy" hidden style="background:#fff">
+  <div class="wrap">
+    <span class="eyebrow">NOTICE</span>
+    <h2>이용 혜택 및 유의사항</h2>
+    <p class="sub">예약 전에 꼭 확인해 주세요</p>
+    <div id="cpList" style="max-width:760px;margin:0 auto"></div>
+  </div>
+</section>
+
 <section>
   <div class="wrap">
     <span class="eyebrow">GALLERY</span>
@@ -293,7 +312,8 @@ textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);bo
         <label class="sw"><input type="checkbox" id="pCheck"> 검수 필요만</label>
         <label class="sw"><input type="checkbox" id="pAmt"> 금액 포함만</label>
         <span class="pbulk"><button class="btn ghost" id="pBulkOk" type="button">현재 목록 일괄 승인</button>
-        <button class="btn ghost" id="pBulkNo" type="button">일괄 반려</button></span>
+        <button class="btn ghost" id="pBulkNo" type="button">일괄 반려</button>
+        <button class="btn ghost" id="pPublish" type="button">승인된 고객용 항목 공개</button></span>
       </div>
       <div id="pList"></div>
     </div>
@@ -354,7 +374,9 @@ async function api(action,extra,token){
     data:["cancun_xcaret_staff_data",{p_token:token}],
     logout:["cancun_xcaret_staff_logout",{p_token:token}],
     policy_list:["cancun_xcaret_staff_policy_list",{p_token:token}],
-    policy_review:["cancun_xcaret_staff_policy_review",{p_token:token,p_ids:(extra||{}).ids,p_status:(extra||{}).status}]};
+    policy_review:["cancun_xcaret_staff_policy_review",{p_token:token,p_ids:(extra||{}).ids,p_status:(extra||{}).status}],
+    policy_publish:["cancun_xcaret_staff_policy_publish",{p_token:token,p_ids:(extra||{}).ids,p_visible:(extra||{}).visible,p_allow_amount:!!(extra||{}).allowAmount}],
+    public_policy:["cancun_xcaret_public_policy",{}]};
   const [fn,body]=map[action];
   const r=await fetch(CONFIG.SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",
     headers:{"Content-Type":"application/json","apikey":CONFIG.SUPABASE_KEY},body:JSON.stringify(body)});
@@ -482,6 +504,19 @@ function renderStaff(){
   const k="xcaret-memo";$("memo").value=localStorage.getItem(k)||"";$("memo").oninput=()=>localStorage.setItem(k,$("memo").value);
 }
 
+/* ===== 고객 화면: 공개된 이용 혜택·유의사항 ===== */
+async function loadCustPolicy(){
+  const sec=$("custPolicy");
+  try{
+    if(!CONFIG.SUPABASE_URL||!CONFIG.SUPABASE_KEY){sec.hidden=true;return}
+    const r=await api("public_policy",{},"");
+    const items=Array.isArray(r.body)?r.body:[];
+    if(!items.length){sec.hidden=true;$("cpList").innerHTML="";return}
+    $("cpList").innerHTML=items.map(i=>`<details class="cp-item"><summary><span><span class="cp-tag">${esc(CAT_KO[i.category]||"안내")}</span>${esc(i.title)}</span></summary><div class="cp-body">${esc(i.content)}</div></details>`).join("");
+    sec.hidden=false;
+  }catch(e){sec.hidden=true}
+}
+
 /* ===== 정책 검수 탭 ===== */
 let POLICY=null;
 const CAT_KO={HONEYMOON_BENEFIT:"허니문 특전",INCLUDED:"포함사항·서비스",CANCELLATION:"취소규정",PAYMENT_POLICY:"입금·급예약 규정",DEPOSIT_POLICY:"보증금(디파짓)",
@@ -509,27 +544,30 @@ function policyFiltered(){
 function renderPolicy(){
   if(!POLICY)return;
   const n=s=>POLICY.filter(i=>i.status===s).length;
-  $("pCount").innerHTML=`<span>전체 ${POLICY.length}건</span><span>검수 대기 ${n("DRAFT")}</span><span>승인 ${n("APPROVED")}</span><span>반려 ${n("REJECTED")}</span>`;
+  $("pCount").innerHTML=`<span>전체 ${POLICY.length}건</span><span>검수 대기 ${n("DRAFT")}</span><span>승인 ${n("APPROVED")}</span><span>반려 ${n("REJECTED")}</span><span>고객 공개 중 ${POLICY.filter(i=>i.visible).length}</span>`;
   const list=policyFiltered();
   $("pBulkOk").textContent=`현재 목록 ${list.length}건 일괄 승인`;
   $("pBulkNo").textContent="일괄 반려";
   $("pList").innerHTML=(list.length?`<p class="note">${list.length}건 표시</p>`:"<p class=\"note\">조건에 맞는 항목이 없습니다.</p>")+list.slice(0,150).map(i=>`
     <div class="pitem ${i.status.toLowerCase()}" data-id="${i.id}">
       <div class="phead"><b>${esc(i.resort)} · ${esc(i.title)}</b><span class="ptag">${ST_KO[i.status]}</span></div>
-      <div class="ptags"><span class="ptag cat">${esc(CAT_KO[i.category]||i.category)}</span>${i.audiences.filter(x=>x!=="ADMIN").map(x=>`<span class="ptag">${AUD_KO[x]}</span>`).join("")}
+      <div class="ptags">${i.visible?'<span class="ptag pubtag">고객 공개 중</span>':""}<span class="ptag cat">${esc(CAT_KO[i.category]||i.category)}</span>${i.audiences.filter(x=>x!=="ADMIN").map(x=>`<span class="ptag">${AUD_KO[x]}</span>`).join("")}
         ${i.hasAmount?'<span class="ptag warn">금액 포함</span>':""}${i.needsCheck?`<span class="ptag warn">검수 필요${i.checkNote?": "+esc(i.checkNote):""}</span>`:""}
         <span class="ptag">${i.dbStatus==="MISSING"?"비어 있던 항목":"새 분류"}</span></div>
       <div class="pbody">${esc(i.content)}</div>
       ${i.content.length>160||i.content.includes("\n")?'<button class="pmore" type="button">더 보기</button>':""}
       <div class="pact"><button class="ok" data-s="APPROVED" type="button">승인</button><button class="no" data-s="REJECTED" type="button">반려</button>
-        ${i.status!=="DRAFT"?'<button data-s="DRAFT" type="button">되돌리기</button>':""}</div>
+        ${i.status!=="DRAFT"?'<button data-s="DRAFT" type="button">되돌리기</button>':""}
+        ${canPub(i)?(i.visible?'<button data-pub="0" type="button">공개 해제</button>':'<button class="pub" data-pub="1" type="button">고객 공개</button>'):""}</div>
     </div>`).join("")+(list.length>150?`<p class="note">상위 150건만 표시합니다. 필터로 좁혀 주세요.</p>`:"");
 }
 async function policySet(ids,status){
   const r=await api("policy_review",{ids,status},TOKEN);
   if(!r.body.ok){alert(r.body.error||"처리하지 못했습니다.");return false}
-  const set=new Set(ids);POLICY.forEach(i=>{if(set.has(i.id))i.status=status});
-  renderPolicy();return true;
+  const set=new Set(ids);POLICY.forEach(i=>{if(set.has(i.id)){i.status=status;if(status!=="APPROVED")i.visible=false}});
+  renderPolicy();
+  if(status!=="APPROVED")loadCustPolicy(); // 반려·되돌리기는 고객 화면에서도 즉시 빠짐
+  return true;
 }
 ["pAud","pResort","pStatus","pKind"].forEach(i=>$(i).onchange=renderPolicy);
 ["pCheck","pAmt"].forEach(i=>$(i).onchange=renderPolicy);
@@ -537,7 +575,9 @@ $("pList").onclick=e=>{
   const more=e.target.closest(".pmore");
   if(more){const b=more.previousElementSibling;b.classList.toggle("open");more.textContent=b.classList.contains("open")?"접기":"더 보기";return}
   const btn=e.target.closest(".pact button");if(!btn)return;
-  policySet([btn.closest(".pitem").dataset.id],btn.dataset.s);
+  const id=btn.closest(".pitem").dataset.id;
+  if(btn.dataset.pub!==undefined){publishItems([id],btn.dataset.pub==="1");return}
+  policySet([id],btn.dataset.s);
 };
 async function bulk(status){
   const all=policyFiltered();
@@ -548,8 +588,31 @@ async function bulk(status){
   if(!confirm(`${target.length}건을 ${ST_KO[status]} 처리할까요?`+(skipped?`\n(검수 필요 ${skipped}건은 제외됩니다)`:"")+`\n※ 고객 화면에는 자동으로 나가지 않습니다.`))return;
   for(let i=0;i<target.length;i+=300)if(!(await policySet(target.slice(i,i+300).map(x=>x.id),status)))break;
 }
+const canPub=i=>i.resort==="스칼렛 아르테"&&i.status==="APPROVED"&&i.audiences.includes("CUSTOMER");
+async function refreshPolicy(){
+  const r=await api("policy_list",{},TOKEN);
+  if(r.body.ok){POLICY=r.body.items;renderPolicy()}
+}
+async function publishItems(ids,visible,allowAmount){
+  const r=await api("policy_publish",{ids,visible,allowAmount},TOKEN);
+  if(!r.body.ok){alert(r.body.error||"처리하지 못했습니다.");return false}
+  await refreshPolicy();await loadCustPolicy();
+  if(visible&&r.body.skippedAmount&&!allowAmount)alert(`금액이 포함된 ${r.body.skippedAmount}건은 공개하지 않았습니다.`);
+  return true;
+}
+async function publishBulk(){
+  const el=policyFiltered().filter(i=>canPub(i)&&!i.visible);
+  if(!el.length){alert("공개할 항목이 없습니다.\n(이 페이지의 리조트인 스칼렛 아르테의 승인된 고객용 항목만 공개할 수 있습니다.)");return}
+  if(!confirm(`승인된 고객용 항목 ${el.length}건을 고객 화면에 공개할까요?\n공개 후에는 링크를 아는 누구나 볼 수 있습니다.`))return;
+  const amt=el.filter(i=>i.hasAmount);
+  let allow=false;
+  if(amt.length)allow=confirm(`금액이 포함된 항목이 ${amt.length}건 있습니다.\n[확인] 금액 포함 항목도 공개 / [취소] 금액 포함 항목은 제외하고 공개`);
+  await publishItems(el.map(i=>i.id),true,allow);
+}
+$("pPublish").onclick=publishBulk;
 $("pBulkOk").onclick=()=>bulk("APPROVED");
 $("pBulkNo").onclick=()=>bulk("REJECTED");
+loadCustPolicy();
 </script>
 </body>
 </html>
