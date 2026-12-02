@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>칸쿤 허니문 리조트 | 아일항공여행사</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--rose:#e88d8d;--rose-d:#c96b6b;--gold:#d4a373;--bg:#fcf9f7;--ink:#2d3436;--mute:#7b8386;--line:#efe6df}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+.serif{font-family:'Playfair Display',serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+.top{background:linear-gradient(160deg,#5a4a42,#a67c6d 55%,#e0b79a);color:#fff;padding:56px 0 44px;text-align:center}
+.top h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:400}
+.top p{margin-top:8px;opacity:.92}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 8px}
+.filters select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:.92rem;background:#fff;min-width:150px}
+.count{color:var(--mute);font-size:.88rem;margin:6px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:60px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;display:block;box-shadow:0 2px 10px rgba(120,90,70,.05);transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.ph{aspect-ratio:16/10;background:linear-gradient(135deg,#f3e9e1,#e9dcd1);display:flex;align-items:center;justify-content:center;color:#b5a191;font-size:.8rem}
+.ph img{width:100%;height:100%;object-fit:cover}
+.body{padding:16px 18px 18px}
+.body h3{font-size:1.05rem;font-weight:700}
+.en{color:var(--mute);font-size:.8rem;margin-bottom:8px}
+.tag{display:inline-block;font-size:.72rem;padding:2px 9px;border-radius:999px;background:#fbeaea;color:var(--rose-d);margin:0 4px 4px 0}
+.tag.gold{background:#f8efe4;color:#a77a4a}.tag.gray{background:#eef1f6;color:#44556b}
+.empty{text-align:center;color:var(--mute);padding:60px 0}
+footer{padding:30px 0 60px;text-align:center;color:var(--mute);font-size:.8rem}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1 class="serif">Cancun Honeymoon Resorts</h1>
+  <p>칸쿤·리비에라 마야 허니문 리조트를 비교해 보세요</p>
+</div></header>
+
+<main class="wrap">
+  <div class="filters">
+    <select id="fZone"><option value="">전체 지역</option></select>
+    <select id="fMeal"><option value="">전체 식사</option><option value="AI">올인클루시브</option><option value="BB">조식 포함</option><option value="EP_BB">조식 선택(EP/BB)</option></select>
+    <select id="fAge"><option value="">전체 연령</option><option value="1">성인전용</option><option value="0">전 연령</option></select>
+  </div>
+  <div class="count" id="count">불러오는 중…</div>
+  <div class="grid" id="grid"></div>
+</main>
+<footer><div class="wrap">(주)아일항공여행사 · 허니트립<br>요금은 상담 시 일정에 맞춰 안내드립니다.</div></footer>
+
+<script>
+const CONFIG={SUPABASE_URL:"https://zdcwtspzgvtxdsqvjvqv.supabase.co",SUPABASE_KEY:"sb_publishable_itY9FPtA8UiIcyPF4qRhuQ_59WOUcgO"};
+const ZONE_KO={AKUMAL:"아쿠말",CUN_HOTEL_ZONE:"칸쿤 호텔존",ISLA_MUJERES:"이슬라 무헤레스(여인의 섬)",PLAYA_DEL_CARMEN:"플라야델카르멘",PLAYA_MUJERES:"플라야 무헤레스",PUERTO_MORELOS:"푸에르토 모렐로스",TULUM:"툴룸"};
+const MEAL_KO={AI:"올인클루시브",BB:"조식 포함",EP_BB:"조식 선택(EP/BB)"};
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
+let LIST=[];
+async function load(){
+  try{
+    const r=await fetch(CONFIG.SUPABASE_URL+"/rest/v1/rpc/cancun_public_resorts",{method:"POST",headers:{"Content-Type":"application/json","apikey":CONFIG.SUPABASE_KEY},body:"{}"});
+    LIST=await r.json();
+    if(!Array.isArray(LIST))throw 0;
+    const zones=[...new Set(LIST.map(i=>i.zone))];
+    $("fZone").innerHTML='<option value="">전체 지역</option>'+zones.map(z=>`<option value="${esc(z)}">${esc(ZONE_KO[z]||z)}</option>`).join("");
+    render();
+  }catch(e){$("count").textContent="목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."}
+}
+function render(){
+  const z=$("fZone").value,m=$("fMeal").value,a=$("fAge").value;
+  const list=LIST.filter(i=>(!z||i.zone===z)&&(!m||i.meal===m)&&(a===""||(a==="1")===!!i.adultOnly));
+  $("count").textContent=`${list.length}곳`;
+  $("grid").innerHTML=list.length?list.map(i=>`
+    <a class="card" href="index.html?resort=${encodeURIComponent(i.id)}">
+      <div class="ph">${i.image?`<img src="${esc(i.image)}" alt="${esc(i.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:"사진 준비 중"}</div>
+      <div class="body">
+        <h3>${esc(i.name)}</h3>
+        <div class="en">${esc(i.nameEn||"")}</div>
+        <span class="tag">${esc(ZONE_KO[i.zone]||i.zone)}</span>
+        ${MEAL_KO[i.meal]?`<span class="tag gold">${esc(MEAL_KO[i.meal])}</span>`:""}
+        <span class="tag gray">${i.adultOnly?"성인전용":"전 연령"}</span>
+        ${i.stars?`<span class="tag gray">${"★".repeat(Math.max(1,Math.round(i.stars)))}</span>`:""}
+      </div>
+    </a>`).join(""):'<div class="empty">조건에 맞는 리조트가 없습니다.</div>';
+}
+["fZone","fMeal","fAge"].forEach(i=>$(i).onchange=render);
+load();
+</script>
+</body>
+</html>
