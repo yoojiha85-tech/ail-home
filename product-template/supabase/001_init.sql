@@ -69,7 +69,7 @@ create table product_pages.product_sections (
   unique (product_id, position)
 );
 
-create or replace function product_pages.touch() returns trigger language plpgsql as $$
+create or replace function product_pages.touch() returns trigger language plpgsql set search_path = pg_temp as $$
 begin new.updated_at = now(); return new; end $$;
 create trigger products_touch before update on product_pages.products
   for each row execute function product_pages.touch();
