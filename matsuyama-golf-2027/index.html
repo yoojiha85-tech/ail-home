@@ -273,7 +273,7 @@ footer b{color:var(--ink)}
   <div class="rules">
     <div class="card"><b>기본 요금</b>화·목 2박3일 / 토 3박4일. 아래 목록에 전 출발일을 담았습니다.</div>
     <div class="card"><b>🔴 취항 특가</b>1/5(화)·1/7(목)·1/9(토) 출발 한정 특가.</div>
-    <div class="card"><b>🟠 추가요금일</b>2/11(목)·2/23(화) 출발은 요금이 다릅니다.</div>
+    <div class="card"><b>🟠 일본 공휴일 추가요금</b>2/11(목)·2/23(화) 출발은 일본 공휴일로 요금이 다릅니다.</div>
   </div>
 
   <div class="fgrid">
@@ -287,7 +287,16 @@ footer b{color:var(--ink)}
         <thead><tr><th>출발일</th><th>일정</th><th class="p">시내다색</th><th class="p">이치유</th></tr></thead>
         <tbody id="ftbody"></tbody>
       </table></div>
-      <p class="note">※ 금액은 1인 기준 지상비(호텔 2인 1실·그린피·전동카트·송영·조식·여행자보험)입니다. 항공료·유류세는 불포함입니다.</p>
+      <p class="note">※ 금액은 1인 기준 지상비(호텔 2인 1실·그린피·전동카트·송영·조식·여행자보험)입니다. 항공료·유류세는 불포함이며, 귀국일이 2월 말 이내인 출발일 기준입니다.</p>
+      <div class="card" style="padding:16px 18px;margin-top:14px">
+        <b style="color:var(--navy)">⛳ 조 구성 추가요금 <span class="badge n">현지 지불 · 엔화</span></b>
+        <p class="note" style="margin:4px 0 10px">4인 미만으로 한 조를 구성할 경우, 1인·1라운드당 추가요금이 발생합니다. 위 요금·견적 합계에는 포함되어 있지 않습니다.</p>
+        <div class="tablewrap" style="border-radius:10px"><table>
+          <tr><th>조 구성</th><th class="p" style="text-align:right">주중</th><th class="p" style="text-align:right">주말</th></tr>
+          <tr><td>3인 1조</td><td class="num" style="text-align:right">¥1,000</td><td class="num" style="text-align:right">¥1,000</td></tr>
+          <tr><td>2인 1조</td><td class="num" style="text-align:right">¥2,000</td><td class="num" style="text-align:right">¥3,000</td></tr>
+        </table></div>
+      </div>
     </div>
 
     <div class="card calc" id="calc">
@@ -386,7 +395,7 @@ footer b{color:var(--ink)}
   <div class="info">
     <div class="card"><h3>✅ 포함 사항</h3><ul><li>호텔 (2인 1실)</li><li>조식</li><li>그린피 · 전동카트</li><li>송영비</li><li>여행자 보험</li></ul></div>
     <div class="card"><h3>❌ 불포함 사항</h3><ul><li>왕복 항공료 & 유류세</li><li>클럽 중식 및 석식</li><li>기타 개인 경비</li></ul></div>
-    <div class="card"><h3>📌 예약 조건</h3><ul><li>2인 이상 출발 가능 (추가 비용은 별도 확인)</li><li>계약금 25만원 입금 후 수배 진행</li><li>출발 10일 전 완납</li><li>취소료는 국외여행약관 및 소비자보호법 기준. 단, 선발권 항공료의 취소료나 선지급된 골프비·호텔비는 실제 발생 취소료가 우선 적용됩니다.</li></ul></div>
+    <div class="card"><h3>📌 예약 조건</h3><ul><li>2인 이상 출발 가능 (추가 비용은 별도 확인)</li><li>4인 미만 조 구성 시 현지에서 조 구성 추가요금(¥) 지불</li><li>계약금 25만원 입금 후 수배 진행</li><li>출발 10일 전 완납</li><li>취소료는 국외여행약관 및 소비자보호법 기준. 단, 선발권 항공료의 취소료나 선지급된 골프비·호텔비는 실제 발생 취소료가 우선 적용됩니다.</li></ul></div>
     <div class="card"><h3>🚐 송영 안내</h3><ul><li>공항 – 호텔 – 골프장 – 호텔 구간 송영</li><li>동일 상품 고객과 공동 이용</li></ul></div>
   </div>
 
@@ -422,7 +431,7 @@ var rows=[];
   var d=new Date(Date.UTC(2027,0,5)),end=Date.UTC(2027,1,28);
   while(d.getTime()<=end){
     var w=d.getUTCDay();
-    if(BASE[w]){
+    if(BASE[w]&&d.getTime()+BASE[w].n*86400000<=end){
       var mm=("0"+(d.getUTCMonth()+1)).slice(-2),dd=("0"+d.getUTCDate()).slice(-2),k=mm+"-"+dd,b=BASE[w],c=b.c,o=b.o,type="";
       if(SPECIAL[k]){c=SPECIAL[k][0];o=SPECIAL[k][1];type="sp"}
       else if(EXC[k]){c=EXC[k][0];o=EXC[k][1];type="hol"}
@@ -441,14 +450,14 @@ function renderTable(){
   rows.forEach(function(r){
     if(state.f!=="all"&&String(r.n)!==state.f)return;
     var cls="pick"+(r.type?" "+r.type:"")+(r.id===state.id?" sel":"");
-    var tag=r.type==="sp"?' <span class="badge r">특가</span>':(r.type==="hol"?' <span class="badge">추가요금일</span>':"");
+    var tag=r.type==="sp"?' <span class="badge r">특가</span>':(r.type==="hol"?' <span class="badge">공휴일 추가요금</span>':"");
     h+='<tr class="'+cls+'" data-id="'+r.id+'"><td class="d">'+r.label+tag+'</td><td>'+r.n+'박'+(r.n+1)+'일</td><td class="p num">'+man(r.c)+'</td><td class="p num">'+man(r.o)+'</td></tr>';
   });
   $("ftbody").innerHTML=h;
 }
 function fillSelect(){
   var s=$("dsel"),h="";
-  rows.forEach(function(r){h+='<option value="'+r.id+'">'+r.label+' · '+r.n+'박'+(r.n+1)+'일'+(r.type==="sp"?' · 특가':(r.type==="hol"?' · 추가요금일':""))+'</option>'});
+  rows.forEach(function(r){h+='<option value="'+r.id+'">'+r.label+' · '+r.n+'박'+(r.n+1)+'일'+(r.type==="sp"?' · 특가':(r.type==="hol"?' · 공휴일 추가요금':""))+'</option>'});
   s.innerHTML=h;s.value=state.id;
 }
 function calc(){
@@ -462,7 +471,7 @@ function calc(){
   if(air>0){$("r3").textContent=won(air*pax);$("r4").textContent=won(ground+air*pax);$("cnote").textContent="※ 항공료는 입력하신 금액 기준이며, 예상 금액입니다. 확정 요금은 예약 시 안내됩니다."}
   else{$("r3").textContent="별도";$("r4").textContent=won(ground)+" + 항공료";$("cnote").textContent="※ 예상 금액이며 확정 요금은 예약 시 안내됩니다. 항공료·유류세는 별도입니다."}
   var w=$("warn");
-  if(pax<2){w.style.display="block";w.textContent="1인 출발은 추가 비용이 발생할 수 있습니다. 상담 시 확인해 주세요."}else{w.style.display="none"}
+  if(pax<2){w.style.display="block";w.textContent="1인 출발은 추가 비용이 발생할 수 있습니다. 상담 시 확인해 주세요."}else if(pax<4){w.style.display="block";w.textContent="2~3인 조 구성 시 현지 지불 추가요금(1인·1라운드당 ¥1,000~3,000)이 별도입니다. 요금표 아래 안내를 확인해 주세요."}else{w.style.display="none"}
   state.summary="[마쓰야마 골프 견적]\n호텔: "+(state.h==="city"?"시내다색(아나크라운프라자)":"이치유노모리")+"\n출발일: "+r.label+" "+r.n+"박"+(r.n+1)+"일"+(r.type==="sp"?" (특가)":"")+"\n인원: "+pax+"명 (2인 1실)\n1인 지상비: "+won(unit)+"\n지상비 합계: "+won(ground)+"\n"+(air>0?"항공료 합계: "+won(air*pax)+"\n총 예상금액: "+won(ground+air*pax):"총 예상금액: "+won(ground)+" + 항공료(별도)")+"\n※ 예상 금액이며 확정 요금은 예약 시 안내됩니다.";
   renderTable();
 }
