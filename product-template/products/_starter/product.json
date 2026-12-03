@@ -1,0 +1,230 @@
+{
+ "schema": 1,
+ "slug": "starter",
+ "title": "【상품명】 상품안내",
+ "output": "product-template/dist/starter.html",
+ "seo": {
+  "description": "【한 줄 소개】"
+ },
+ "company": {
+  "name": "【여행사명】",
+  "logo": null,
+  "logoAlt": "",
+  "address": "【주소】",
+  "tel": "【전화번호】",
+  "bizRegNo": null
+ },
+ "hero": {
+  "tag": "【출발지 · 상품 유형】",
+  "title": "【상품명】",
+  "sub": "【한두 줄 소개】",
+  "stats": [
+   {
+    "value": "【최저가】",
+    "label": "최저가",
+    "num": true
+   },
+   {
+    "value": "【요일】",
+    "label": "출발 요일"
+   }
+  ],
+  "cta": {
+   "text": "출발일별 요금 확인 · 견적 계산",
+   "href": "#fare"
+  }
+ },
+ "footer": {
+  "note": "※ 요금·일정은 항공사·현지 사정에 따라 변경될 수 있습니다."
+ },
+ "sections": [
+  {
+   "type": "why",
+   "id": "why",
+   "eyebrow": "Why",
+   "title": "【이 상품의 장점】",
+   "lead": "【설명】",
+   "cards": [
+    {
+     "icon": "✈️",
+     "title": "【장점 1】",
+     "text": "【설명】"
+    }
+   ]
+  },
+  {
+   "type": "flights",
+   "id": "flight",
+   "tight": true,
+   "eyebrow": "Flight",
+   "title": "항공 스케줄",
+   "board": "【ICN ⇄ 목적지】",
+   "legs": [
+    {
+     "no": "【편명】",
+     "route": "【출발 → 도착】",
+     "time": "【00:00 → 00:00】"
+    }
+   ],
+   "note": "※ 【항공 안내】"
+  },
+  {
+   "type": "fares",
+   "id": "fare",
+   "nav": "요금·계산기",
+   "eyebrow": "Price",
+   "title": "출발일별 요금과 견적 계산",
+   "lead": "출발일을 누르면 계산기에 자동으로 담깁니다.",
+   "filters": [
+    {
+     "key": "all",
+     "label": "전체"
+    }
+   ],
+   "tableNote": "※ 금액은 1인 기준입니다.",
+   "calc": {
+    "title": "🧮 내 견적 계산하기",
+    "hotelLabel": "호텔 선택",
+    "dateLabel": "출발일",
+    "paxLabel": "인원",
+    "defaultPax": 2,
+    "airLabel": "항공료 (1인, 원)",
+    "airHint": "— 모르면 비워두세요",
+    "airPlaceholder": "예: 350000",
+    "rooming": "2인 1실",
+    "warns": [
+     {
+      "lt": 2,
+      "text": "1인 출발은 추가 비용이 발생할 수 있습니다."
+     }
+    ],
+    "notes": {
+     "withAir": "※ 입력하신 항공료 기준 예상 금액입니다.",
+     "noAir": "※ 예상 금액이며 항공료는 별도입니다."
+    },
+    "summaryTitle": "[견적]",
+    "summaryFooter": "※ 예상 금액이며 확정 요금은 예약 시 안내됩니다."
+   },
+   "data": {
+    "period": {
+     "start": "2027-03-01",
+     "end": "2027-03-31"
+    },
+    "hotels": [
+     {
+      "id": "h1",
+      "label": "【호텔명】",
+      "short": "【호텔명】",
+      "sub": "【한 줄】",
+      "fullName": "【호텔명】"
+     }
+    ],
+    "weekdays": {
+     "1": {
+      "nights": 2,
+      "prices": {
+       "h1": 100
+      }
+     },
+     "5": {
+      "nights": 2,
+      "prices": {
+       "h1": 110
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "itinerary",
+   "id": "itin",
+   "nav": "일정표",
+   "band": true,
+   "eyebrow": "Itinerary",
+   "title": "상세 일정표",
+   "plans": [
+    {
+     "id": "h1-2",
+     "label": "【호텔명】 2박3일",
+     "hotel": "h1",
+     "nights": 2,
+     "days": [
+      {
+       "title": "1일차",
+       "meta": "【출발/도착】",
+       "items": [
+        "【일정】"
+       ],
+       "tip": "",
+       "meals": [
+        [
+         "석식",
+         "【식사】"
+        ]
+       ]
+      },
+      {
+       "title": "2일차",
+       "meta": "",
+       "items": [
+        "【일정】"
+       ],
+       "tip": "",
+       "meals": [
+        [
+         "조식",
+         "【식사】"
+        ]
+       ]
+      },
+      {
+       "title": "3일차",
+       "meta": "【출발/도착】",
+       "items": [
+        "【일정】"
+       ],
+       "tip": "",
+       "meals": [
+        [
+         "조식",
+         "【식사】"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "guide",
+   "id": "info",
+   "nav": "안내",
+   "bandTop": true,
+   "eyebrow": "Guide",
+   "title": "예약 안내",
+   "cards": [
+    {
+     "title": "✅ 포함 사항",
+     "items": [
+      "【포함】"
+     ]
+    },
+    {
+     "title": "❌ 불포함 사항",
+     "items": [
+      "【불포함】"
+     ]
+    }
+   ],
+   "faq": [
+    {
+     "q": "【자주 묻는 질문】",
+     "a": "【답변】"
+    }
+   ],
+   "contact": {
+    "label": "예약 · 상담 문의"
+   }
+  }
+ ]
+}
