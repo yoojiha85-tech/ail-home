@@ -239,7 +239,11 @@ function renderPane() {
       <div class="card"><h2>첫 화면 문구</h2><div class="grid2">
       <div><label>태그(작은 글씨)</label><input id="f_htag" value="${esc(h.tag)}"></div>
       <div><label>큰 제목</label><input id="f_htitle" value="${esc(h.title)}"></div></div>
-      <label>부제</label><textarea id="f_hsub" style="min-height:70px;font-family:inherit">${esc(h.sub)}</textarea></div>`;
+      <label>부제</label><textarea id="f_hsub" style="min-height:70px;font-family:inherit">${esc(h.sub)}</textarea>
+      <div id="heroExtra"></div></div>`;
+    const redrawHero = () => { const x = $("#heroExtra"); x.innerHTML = ""; ["images", "stats", "cta"].forEach(k => { if (P.hero[k] !== undefined) x.append(mkNode(P.hero, k, redrawHero)); }); };
+    if (!P.hero.images) P.hero.images = [];
+    redrawHero();
   } else if (tab === "hotels") {
     pane.innerHTML = `<div class="card"><h2>호텔 (요금표의 열)</h2><div style="overflow:auto"><table><tr><th>키(영문)</th><th>이름</th><th>짧은 이름</th><th>부제</th><th>전체 이름</th><th></th></tr>
       ${P.hotels.map((h, i) => `<tr><td><input data-h="${i}" data-k="id" value="${esc(h.id)}"></td><td><input data-h="${i}" data-k="label" value="${esc(h.label)}"></td>

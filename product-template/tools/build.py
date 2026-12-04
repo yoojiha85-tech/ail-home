@@ -122,6 +122,8 @@ def validate(P, assets_dir):
             need(pl["hotel"] in hotel_ids, f"일정 '{pl['label']}': 호텔 id '{pl['hotel']}' 없음")
             need(pl["nights"] in [w["nights"] for w in F["data"]["weekdays"].values()], f"일정 '{pl['label']}': {pl['nights']}박 요금 규칙이 없음")
             nums = [int(x) for d in pl["days"] for x in re.findall(r"(\d+)일차", d["title"])]
+            for d in pl["days"]:
+                need(not re.search(r"\d+\s*일차\s*[~\-–]\s*\d+\s*일차", d["title"]), f"일정 '{pl['label']}': '{d['title']}' — 일차는 묶지 말고 하루씩 따로 작성해야 함")
             need(nums and nums[0] == 1 and nums[-1] == pl["nights"] + 1, f"일정 '{pl['label']}': {pl['nights']}박이면 마지막이 {pl['nights']+1}일차여야 함 (현재 {nums[-1] if nums else '없음'}일차)")
             need(f"{pl['nights']}박{pl['nights']+1}일" in pl["label"], f"일정 라벨 '{pl['label']}'과 박수({pl['nights']}박)가 다름")
             for d in pl["days"]:

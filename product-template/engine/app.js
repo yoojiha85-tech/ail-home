@@ -104,8 +104,15 @@ function render(){
   var nav=P.sections.filter(function(s){return s.nav}).map(function(s){return '<a href="#'+s.id+'">'+s.nav+'</a>'}).join("");
   var logo=c.logo&&A[c.logo]?'<img src="'+A[c.logo]+'" alt="'+esc(c.logoAlt||c.name)+'">':"";
   var hero=P.hero;
-  var heroHtml='<div class="hero"><div class="wrap"><span class="tag">'+hero.tag+'</span><h1>'+hero.title+'</h1><p class="sub">'+hero.sub+'</p><div class="stats">'+
-    hero.stats.map(function(x){return '<div class="stat"><b'+(x.num?' class="num"':"")+'>'+x.value+'</b><span>'+x.label+'</span></div>'}).join("")+'</div><a class="btn btn--cta" href="'+hero.cta.href+'">'+hero.cta.text+'</a></div></div>';
+  var heroStats='<div class="stats">'+hero.stats.map(function(x){return '<div class="stat"><b'+(x.num?' class="num"':"")+'>'+x.value+'</b><span>'+x.label+'</span></div>'}).join("")+'</div><a class="btn btn--cta" href="'+hero.cta.href+'">'+hero.cta.text+'</a>';
+  var heroCopy='<span class="tag">'+hero.tag+'</span><h1>'+hero.title+'</h1><p class="sub">'+hero.sub+'</p>';
+  var heroHtml;
+  if(hero.images&&hero.images.length){
+    heroHtml='<div class="hero hero--photo"><div class="wrap"><div class="hero-copy">'+heroCopy+'</div><div class="hero-photos n'+Math.min(hero.images.length,3)+'">'+
+      hero.images.slice(0,3).map(function(m){return '<img src="'+A[m.image]+'" alt="'+esc(m.alt||"")+'" decoding="async">'}).join("")+'</div><div class="hero-foot">'+heroStats+'</div></div></div>';
+  }else{
+    heroHtml='<div class="hero"><div class="wrap">'+heroCopy+heroStats+'</div></div>';
+  }
   var body=P.sections.map(function(s){if(!R[s.type])throw new Error("unknown section type: "+s.type);return R[s.type](s)}).join("\n");
   var f=P.footer||{};
   $("app").innerHTML='<header class="topbar"><div class="brand">'+logo+'<span>'+c.name+'</span></div><nav class="topnav">'+nav+'</nav></header><main>'+heroHtml+body+'</main>'+
