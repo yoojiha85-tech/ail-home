@@ -51,21 +51,14 @@
     },
     "images": [
       {
-        "image": "hero_city",
-        "alt": "야경이 아름다운 시내 호텔 외관"
-      },
-      {
-        "image": "hero_onsen",
-        "alt": "숲이 보이는 천연 온천 노천탕"
-      },
-      {
-        "image": "hero_ozu",
-        "alt": "푸른 하늘 아래 오즈성"
+        "image": "hero_dogo",
+        "alt": "해 질 녘 불이 켜진 도고온천 본관"
       }
     ]
   },
   "footer": {
-    "note": "※ 본 안내의 요금·일정은 항공사·현지 사정에 따라 변경될 수 있습니다. 요금 적용 기간: ~2027년 2월 말까지."
+    "note": "※ 본 안내의 요금·일정은 항공사·현지 사정에 따라 변경될 수 있습니다. 요금 적용 기간: ~2027년 2월 말까지.",
+    "credits": "히어로 사진: 도고온천 본관 야경 ©Japanexperterna.se, <a href=\"https://commons.wikimedia.org/wiki/File:Dogo_onsen_honkan_long_exposure.jpg\" target=\"_blank\" rel=\"noopener\">Wikimedia Commons</a>, <a href=\"https://creativecommons.org/licenses/by-sa/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 3.0</a> (크기 조정)"
   },
   "sections": [
     {

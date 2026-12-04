@@ -24,7 +24,7 @@ function safeEqual(a: string, b: string) {
 }
 
 const MAX_FAILS = 5, LOCK_MIN = 15, SESSION_HOURS = 8;
-const INTERNAL = /(COMM|커미션|마진|원가|네고|랜드사|수수료율|내부용)/;
+const INTERNAL = /(\bCOMM\b|커미션|마진|원가|네고|랜드사|수수료율|내부용)/i;
 
 async function login(req: Request, pin: string) {
   const expected = Deno.env.get("PP_ADMIN_PIN");

@@ -73,7 +73,7 @@ const $app = document.getElementById("app");
 let token = sessionStorage.getItem("pp_token") || "";
 let P = null;          // 편집 중인 상품 (DB 모양)
 let tab = "basic";
-const INTERNAL = /(COMM|커미션|마진|원가|네고|랜드사|수수료율|내부용)/;
+const INTERNAL = /(\bCOMM\b|커미션|마진|원가|네고|랜드사|수수료율|내부용)/i;
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = (s, r = document) => r.querySelector(s);

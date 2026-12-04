@@ -37,7 +37,9 @@ def validate(P, assets_dir):
     for path, v in walk(P):
         if isinstance(v, str):
             for w in FORBIDDEN:
-                if w.lower() in v.lower():
+                # COMM은 단독 단어일 때만 (Commons, Community 등은 제외)
+                hit = re.search(r"(?<![A-Za-z])COMM(?![A-Za-z])", v, re.I) if w == "COMM" else (w.lower() in v.lower())
+                if hit:
                     E.append(f"내부 정보로 의심되는 단어 '{w}' → {path}")
     # --- 섹션별 필수 항목 ---
     REQ = {"why": ["cards"], "flights": ["board", "legs"], "lineup": ["cards"],

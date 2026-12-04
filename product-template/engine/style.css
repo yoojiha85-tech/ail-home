@@ -218,6 +218,8 @@ details p{margin-top:var(--sp-2);color:var(--sub);font-size:var(--fs-sm)}
 .contact .tel{font-size:var(--fs-2xl);font-weight:900;color:var(--gold-on-deep);display:block;margin:var(--sp-1) 0}
 footer{padding:var(--sp-7) var(--sp-5) var(--sp-8);font-size:var(--fs-sm);color:var(--sub);text-align:center}
 footer b{color:var(--ink)}
+footer .credits{display:inline-block;margin-top:var(--sp-3);font-size:var(--fs-xs)}
+footer .credits a{color:inherit;text-decoration:underline}
 
 @media print{
   .topbar,.hero,.printbtn,.tabbar,.noprint,footer{display:none!important}

@@ -116,7 +116,7 @@ function render(){
   var body=P.sections.map(function(s){if(!R[s.type])throw new Error("unknown section type: "+s.type);return R[s.type](s)}).join("\n");
   var f=P.footer||{};
   $("app").innerHTML='<header class="topbar"><div class="brand">'+logo+'<span>'+c.name+'</span></div><nav class="topnav">'+nav+'</nav></header><main>'+heroHtml+body+'</main>'+
-    '<footer><b>'+c.name+'</b><br>'+c.address+' · TEL '+c.tel+'<br><span class="note">'+(f.note||"")+'</span></footer>';
+    '<footer><b>'+c.name+'</b><br>'+c.address+' · TEL '+c.tel+'<br><span class="note">'+(f.note||"")+'</span>'+(f.credits?'<br><span class="credits">'+f.credits+'</span>':"")+'</footer>';
 }
 render();
 
