@@ -78,12 +78,21 @@ exceptions: 특정 날짜 추가요금 (tone을 "hol"로)
 | | 귀국일이 적용 기간을 넘어 제외된 출발일 |
 | | 관광사업자 등록번호 미입력 |
 
+## 2단계: 관리자 입력 화면 (PIN 로그인)
+
+- 화면 파일: `product-template/admin/index.html` (파일 1개. 브라우저로 열어 PIN으로 로그인)
+- 서버: Supabase Edge Function `pp-admin` + 전용 스키마 `product_pages` (`supabase/001_init.sql`, `supabase/functions/pp-admin/index.ts`)
+- 할 수 있는 일: 상품 목록, 새 상품, product.json 파일 가져오기, 기본정보·호텔·요금 규칙·화면 구역 편집, 저장 전 자동 검수, 공개/비공개 전환, product.json 내려받기
+- 내려받은 `product.json`을 `products/<상품>/`에 넣고 `build.py`를 실행하면 기존처럼 페이지가 만들어집니다.
+- PIN은 Supabase 대시보드의 Edge Function Secrets(`PP_ADMIN_PIN`)에만 저장됩니다. 5번 틀리면 15분 잠기고 로그인은 8시간 유지됩니다.
+- 고객 조회용 함수 `public.pp_get_published_product(slug)`는 공개(published) 상품만 돌려줍니다.
+
 ## 현재 한계와 다음 단계
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
 | **MVP (현재)** | 상품 정보 파일 + 공통 화면 + 자동 검수. 직원이 파일을 직접 수정 | ✅ |
-| 2단계 | 직원용 **입력 화면**(폼)에서 입력 → Supabase에 저장 (상품·호텔·요금·일정·골프장 표로 분리) → 같은 틀로 페이지 생성. 관리자만 수정, 고객은 조회만 가능하도록 권한(RLS) 설정 | 예정 |
+| 2단계 | 직원용 **입력 화면**(폼)에서 입력 → Supabase에 저장 → 같은 틀로 페이지 생성 | 입력 화면·저장·PIN 로그인 완료. 고객 페이지가 DB에서 직접 읽는 연결은 예정 |
 | 장기 | 지역·여행사별 테마, 요금 이력 누적과 시즌 비교, 다른 여행사에 판매하는 SaaS | 예정 |
 
 - 지금은 직원이 JSON 파일을 직접 편집해야 합니다. 2단계의 입력 폼이 이 부담을 없앱니다.

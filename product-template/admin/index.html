@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>상품 상세페이지 관리자</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b72;--line:#e3e1dc;--accent:#1f4d3a;--red:#b3261e;--gold:#7a5a1c}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--card:#1e1e1e;--ink:#f2f2f2;--mute:#a0a0a8;--line:#333;--accent:#6fcf97;--red:#ff8a80;--gold:#d9b46a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;flex:1}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 12px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;min-height:160px}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (prefers-color-scheme:dark){button.primary{color:#0b1f15}}
+button.danger{color:var(--red);border-color:var(--red)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 120px}
+.row>button{flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (prefers-color-scheme:dark){.tabs button.on{color:#0b1f15}}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;border:1px solid var(--line)}
+.badge.published{color:var(--accent);border-color:var(--accent)}
+.badge.draft{color:var(--gold);border-color:var(--gold)}
+.msg{padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+.msg.err{background:rgba(179,38,30,.1);color:var(--red)}
+.msg.ok{background:rgba(31,77,58,.12);color:var(--accent)}
+.msg.warn{background:rgba(122,90,28,.12);color:var(--gold)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line)}
+td input,td select{min-height:40px}
+.list-item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hint{font-size:13px;color:var(--mute)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>상품 상세페이지 관리자</h1>
+  <span id="who" class="hint"></span>
+  <button id="btnLogout" class="hidden">로그아웃</button>
+</header>
+<main id="app"></main>
+
+<script>
+const API = "https://zdcwtspzgvtxdsqvjvqv.supabase.co/functions/v1/pp-admin";
+const $app = document.getElementById("app");
+let token = sessionStorage.getItem("pp_token") || "";
+let P = null;          // 편집 중인 상품 (DB 모양)
+let tab = "basic";
+const INTERNAL = /(COMM|커미션|마진|원가|네고|랜드사|수수료율|내부용)/;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = (s, r = document) => r.querySelector(s);
+
+async function call(action, extra = {}) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, token, ...extra }) });
+  let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401 && action !== "login") { logout(true); throw new Error("로그인이 만료되었습니다. 다시 로그인하세요."); }
+  if (!r.ok) throw new Error(j.error || "요청 실패 (" + r.status + ")");
+  return j;
+}
+
+function note(kind, text) { return `<div class="msg ${kind}">${esc(text)}</div>`; }
+function setMsg(kind, text) { const m = $("#msg"); if (m) m.innerHTML = text ? note(kind, text) : ""; }
+
+/* ---------- 로그인 ---------- */
+function viewLogin(err) {
+  $("#btnLogout").classList.add("hidden"); $("#who").textContent = "";
+  $app.innerHTML = `<div class="card" style="max-width:420px;margin:48px auto">
+    <h2>관리자 로그인</h2>
+    <label for="pin">PIN 번호</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+    <div id="msg">${err ? note("err", err) : ""}</div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="go">로그인</button></div>
+  </div>`;
+  const go = async () => {
+    const b = $("#go"); b.disabled = true;
+    try { const j = await call("login", { pin: $("#pin").value }); token = j.token; sessionStorage.setItem("pp_token", token); viewList(); }
+    catch (e) { setMsg("err", e.message); b.disabled = false; }
+  };
+  $("#go").onclick = go; $("#pin").onkeydown = e => { if (e.key === "Enter") go(); }; $("#pin").focus();
+}
+function logout(silent) {
+  if (!silent && token) call("logout").catch(() => {});
+  token = ""; sessionStorage.removeItem("pp_token"); P = null; viewLogin(silent ? "로그인이 만료되었습니다." : "");
+}
+$("#btnLogout").onclick = () => logout(false);
+
+/* ---------- 상품 목록 ---------- */
+async function viewList(msg) {
+  $("#btnLogout").classList.remove("hidden"); $("#who").textContent = "로그인됨";
+  $app.innerHTML = `<div class="card"><h2>상품 목록</h2><div id="msg">${msg || ""}</div><div id="items" class="hint">불러오는 중…</div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="new">새 상품 만들기</button>
+    <button id="imp">product.json 파일 가져오기</button><input id="file" type="file" accept=".json,application/json" class="hidden"></div></div>`;
+  $("#new").onclick = () => { P = blank(); tab = "basic"; viewEdit(); };
+  $("#imp").onclick = () => $("#file").click();
+  $("#file").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { P = fromProductJson(JSON.parse(await f.text())); P.status = "draft"; tab = "basic"; viewEdit("파일을 불러왔습니다. 내용을 확인하고 [저장]을 누르세요."); }
+    catch (er) { setMsg("err", "파일을 읽을 수 없습니다: " + er.message); }
+  };
+  try {
+    const { products } = await call("list");
+    $("#items").innerHTML = products.length ? products.map(p => `<div class="list-item"><div><b>${esc(p.title)}</b>
+      <span class="badge ${esc(p.status)}">${p.status === "published" ? "공개" : p.status === "draft" ? "작성중" : "보관"}</span><div class="hint">${esc(p.slug)}</div></div>
+      <button data-slug="${esc(p.slug)}">편집</button></div>`).join("") : "등록된 상품이 없습니다.";
+    document.querySelectorAll("[data-slug]").forEach(b => b.onclick = async () => {
+      try { const { product } = await call("get", { slug: b.dataset.slug }); P = product; tab = "basic"; viewEdit(); } catch (e) { setMsg("err", e.message); }
+    });
+  } catch (e) { $("#items").innerHTML = note("err", e.message); }
+}
+
+/* ---------- 변환: product.json <-> DB 모양 ---------- */
+function blank() {
+  return { slug: "", title: "", status: "draft", company: { name: "", address: "", tel: "", bizRegNo: null }, hero: {}, theme: { hero: ["#14342a", "#1f4d3a", "#2f6b52"] },
+    farePeriod: null, calc: {}, hotels: [], weekdays: {}, overrides: [], sections: [] };
+}
+function fromProductJson(j) {
+  const f = (j.sections || []).find(s => s.type === "fares");
+  const d = f?.data || {};
+  const over = [];
+  for (const [date, v] of Object.entries(d.specials || {})) over.push({ date, tone: v.tone || "sp", label: null, prices: v.prices });
+  for (const [date, v] of Object.entries(d.exceptions || {})) over.push({ date, tone: v.tone || "hol", label: null, prices: v.prices });
+  over.sort((a, b) => a.date.localeCompare(b.date));
+  const secs = (j.sections || []).map(s => {
+    const { type, id, nav, ...rest } = s;
+    const opts = {}; for (const k of ["tight", "band", "bandTop"]) if (k in rest) { opts[k] = rest[k]; delete rest[k]; }
+    if (type === "fares") { const dd = { ...rest.data }; ["period", "hotels", "weekdays", "specials", "exceptions"].forEach(k => delete dd[k]); rest.data = dd; }
+    return { type, id, nav: nav || null, options: opts, content: rest };
+  });
+  const { slug, title, company, hero, theme, seo, footer } = j;
+  return { slug, title, status: "draft", company: company || {}, hero: hero || {}, theme: { ...(theme || {}), seo, footer },
+    farePeriod: d.period ? `[${d.period.start},${d.period.end}]` : null, calc: {}, hotels: d.hotels || [],
+    weekdays: d.weekdays || {}, overrides: over, sections: secs };
+}
+function periodOf(P) {
+  const m = /^[\[(](\d{4}-\d\d-\d\d),(\d{4}-\d\d-\d\d)[\])]$/.exec(P.farePeriod || ""); if (!m) return null;
+  let end = m[2];
+  if (P.farePeriod.endsWith(")")) { const d = new Date(end + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); end = d.toISOString().slice(0, 10); }
+  return { start: m[1], end };
+}
+function toProductJson(P) {
+  const per = periodOf(P);
+  const specials = {}, exceptions = {};
+  for (const o of P.overrides) (o.tone === "sp" ? specials : exceptions)[o.date] = { tone: o.tone, prices: o.prices };
+  const { seo, footer, ...theme } = P.theme || {};
+  const sections = P.sections.map(s => {
+    const out = { type: s.type, id: s.id, ...(s.nav ? { nav: s.nav } : {}), ...s.options, ...s.content };
+    if (s.type === "fares") out.data = { ...(out.data || {}), period: per, hotels: P.hotels, weekdays: P.weekdays, specials, exceptions };
+    return out;
+  });
+  return { schema: 1, slug: P.slug, title: P.title, output: `${P.slug}/index.html`, seo, theme, company: P.company, hero: P.hero, footer, sections };
+}
+
+/* ---------- 검수 (저장 전) ---------- */
+function validate(P) {
+  const errs = [], warns = [];
+  if (!/^[a-z0-9-]+$/.test(P.slug || "")) errs.push("주소 이름(slug)은 영문 소문자·숫자·-만 가능합니다.");
+  if (!P.title) errs.push("제목이 비어 있습니다.");
+  const bad = JSON.stringify(P).match(INTERNAL); if (bad) errs.push(`고객 화면에 나오면 안 되는 단어가 있습니다: ${bad[0]}`);
+  const per = periodOf(P), keys = P.hotels.map(h => h.id);
+  if (P.hotels.some(h => !h.id || !h.label)) errs.push("호텔의 키와 이름을 모두 입력하세요.");
+  if (new Set(keys).size !== keys.length) errs.push("호텔 키가 중복되었습니다.");
+  const priced = (pr) => keys.every(k => Number.isFinite(+pr?.[k]) && +pr[k] > 0);
+  for (const [wd, r] of Object.entries(P.weekdays)) if (!priced(r.prices)) errs.push(`요일(${"일월화수목금토"[wd]}) 요금에 빈 호텔이 있습니다.`);
+  for (const o of P.overrides) {
+    if (!o.date) { errs.push("날짜가 빈 특가/추가요금 행이 있습니다."); continue; }
+    if (per && (o.date < per.start || o.date > per.end)) errs.push(`${o.date} 는 적용 기간 밖입니다.`);
+    const wd = new Date(o.date + "T00:00:00Z").getUTCDay(), rule = P.weekdays[wd];
+    if (!rule) errs.push(`${o.date}(${"일월화수목금토"[wd]}) 는 출발 요일이 아닙니다.`);
+    else if (!priced(o.prices)) errs.push(`${o.date} 요금에 빈 호텔이 있습니다.`);
+    else for (const k of keys) {
+      if (o.tone === "sp" && +o.prices[k] >= +rule.prices[k]) warns.push(`${o.date} 특가(${k})가 정상가 이상입니다.`);
+      if (o.tone === "hol" && +o.prices[k] <= +rule.prices[k]) warns.push(`${o.date} 추가요금(${k})이 정상가 이하입니다.`);
+    }
+  }
+  if (!P.company?.bizRegNo) warns.push("관광사업자 등록번호가 비어 있습니다. 고객 배포 전 확인하세요.");
+  P.sections.forEach((s, i) => { if (s.type === "itinerary" && s.id !== "itin") errs.push(`${i + 1}번 구역: 일정표의 id는 itin 이어야 합니다.`); });
+  return { errs, warns };
+}
+
+/* ---------- 편집 화면 ---------- */
+const TABS = [["basic", "기본정보"], ["hotels", "호텔"], ["fare", "요금 규칙"], ["sections", "화면 구역"]];
+function viewEdit(msg) {
+  $app.innerHTML = `<div class="row" style="margin-bottom:12px"><button id="back">← 목록</button>
+      <span class="badge ${esc(P.status)}">${P.status === "published" ? "공개" : P.status === "draft" ? "작성중" : "보관"}</span><span class="hint">${esc(P.slug || "(새 상품)")}</span></div>
+    <div id="msg">${msg ? note("ok", msg) : ""}</div>
+    <div class="tabs">${TABS.map(([k, v]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${v}</button>`).join("")}</div>
+    <div id="pane"></div>
+    <div class="card"><div class="row"><button class="primary" id="save">저장</button>
+      <button id="pub">${P.status === "published" ? "비공개로 전환" : "공개하기"}</button>
+      <button id="dl">product.json 내려받기</button></div>
+      <p class="hint">공개하면 고객용 조회에 노출됩니다. 공개 전에 검수 경고를 꼭 확인하세요.</p></div>`;
+  $("#back").onclick = () => { collect(); viewList(); };
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { collect(); tab = b.dataset.tab; viewEdit(); });
+  $("#save").onclick = save; $("#pub").onclick = togglePublish; $("#dl").onclick = download;
+  renderPane();
+}
+
+function renderPane() {
+  const pane = $("#pane");
+  if (tab === "basic") {
+    const c = P.company || {}, h = P.hero || {}, seo = P.theme?.seo || {};
+    pane.innerHTML = `<div class="card"><h2>기본정보</h2><div class="grid2">
+      <div><label>주소 이름 (slug, 영문 소문자·숫자·-)</label><input id="f_slug" value="${esc(P.slug)}" ${P.status !== "draft" ? "readonly" : ""}></div>
+      <div><label>상품 제목</label><input id="f_title" value="${esc(P.title)}"></div></div>
+      <label>카카오·검색 미리보기 설명</label><textarea id="f_seo" style="min-height:70px;font-family:inherit">${esc(seo.description || "")}</textarea></div>
+      <div class="card"><h2>회사 정보</h2><div class="grid2">
+      <div><label>상호</label><input id="f_cname" value="${esc(c.name)}"></div>
+      <div><label>전화번호</label><input id="f_ctel" value="${esc(c.tel)}"></div>
+      <div><label>주소</label><input id="f_caddr" value="${esc(c.address)}"></div>
+      <div><label>관광사업자 등록번호</label><input id="f_cbiz" value="${esc(c.bizRegNo)}"></div></div></div>
+      <div class="card"><h2>첫 화면 문구</h2><div class="grid2">
+      <div><label>태그(작은 글씨)</label><input id="f_htag" value="${esc(h.tag)}"></div>
+      <div><label>큰 제목</label><input id="f_htitle" value="${esc(h.title)}"></div></div>
+      <label>부제</label><textarea id="f_hsub" style="min-height:70px;font-family:inherit">${esc(h.sub)}</textarea></div>`;
+  } else if (tab === "hotels") {
+    pane.innerHTML = `<div class="card"><h2>호텔 (요금표의 열)</h2><div style="overflow:auto"><table><tr><th>키(영문)</th><th>이름</th><th>짧은 이름</th><th>부제</th><th>전체 이름</th><th></th></tr>
+      ${P.hotels.map((h, i) => `<tr><td><input data-h="${i}" data-k="id" value="${esc(h.id)}"></td><td><input data-h="${i}" data-k="label" value="${esc(h.label)}"></td>
+      <td><input data-h="${i}" data-k="short" value="${esc(h.short)}"></td><td><input data-h="${i}" data-k="sub" value="${esc(h.sub)}"></td>
+      <td><input data-h="${i}" data-k="fullName" value="${esc(h.fullName)}"></td><td><button class="danger" data-delh="${i}">삭제</button></td></tr>`).join("")}</table></div>
+      <div class="row" style="margin-top:12px"><button id="addh">호텔 추가</button></div>
+      <p class="hint">호텔 키를 바꾸면 요금 규칙의 호텔별 요금 칸도 같이 바뀝니다. 요금을 먼저 입력한 뒤 키를 바꾸지 마세요.</p></div>`;
+    $("#addh").onclick = () => { collect(); P.hotels.push({ id: "", label: "", short: "", sub: "", fullName: "" }); renderPane(); };
+    document.querySelectorAll("[data-delh]").forEach(b => b.onclick = () => { collect(); P.hotels.splice(+b.dataset.delh, 1); renderPane(); });
+  } else if (tab === "fare") {
+    const per = periodOf(P) || { start: "", end: "" };
+    const ks = P.hotels.map(h => h.id).filter(Boolean);
+    const wdRows = Object.entries(P.weekdays).sort((a, b) => a[0] - b[0]);
+    pane.innerHTML = `<div class="card"><h2>적용 기간</h2><div class="grid2">
+      <div><label>시작일</label><input id="f_ps" type="date" value="${esc(per.start)}"></div>
+      <div><label>종료일 (귀국일이 이 날짜를 넘는 출발은 자동 제외)</label><input id="f_pe" type="date" value="${esc(per.end)}"></div></div></div>
+      <div class="card"><h2>요일별 요금 (단위: 만원)</h2>${ks.length ? "" : note("warn", "먼저 [호텔] 탭에서 호텔을 입력하세요.")}
+      <div style="overflow:auto"><table><tr><th>출발 요일</th><th>박수</th>${ks.map(k => `<th>${esc(k)}</th>`).join("")}<th></th></tr>
+      ${wdRows.map(([wd, r]) => `<tr><td><select data-wd="${wd}" data-k="wd">${[...Array(7).keys()].map(d => `<option value="${d}" ${+wd === d ? "selected" : ""}>${"일월화수목금토"[d]}</option>`).join("")}</select></td>
+      <td><input type="number" min="1" max="14" data-wd="${wd}" data-k="nights" value="${esc(r.nights)}"></td>
+      ${ks.map(k => `<td><input type="number" min="0" data-wd="${wd}" data-k="p:${esc(k)}" value="${esc(r.prices?.[k])}"></td>`).join("")}
+      <td><button class="danger" data-delwd="${wd}">삭제</button></td></tr>`).join("")}</table></div>
+      <div class="row" style="margin-top:12px"><button id="addwd">요일 규칙 추가</button></div></div>
+      <div class="card"><h2>날짜별 특가 · 추가요금 (단위: 만원)</h2>
+      <div style="overflow:auto"><table><tr><th>출발일</th><th>구분</th>${ks.map(k => `<th>${esc(k)}</th>`).join("")}<th></th></tr>
+      ${P.overrides.map((o, i) => `<tr><td><input type="date" data-o="${i}" data-k="date" value="${esc(o.date)}"></td>
+      <td><select data-o="${i}" data-k="tone"><option value="sp" ${o.tone === "sp" ? "selected" : ""}>특가</option><option value="hol" ${o.tone === "hol" ? "selected" : ""}>공휴일 추가요금</option></select></td>
+      ${ks.map(k => `<td><input type="number" min="0" data-o="${i}" data-k="p:${esc(k)}" value="${esc(o.prices?.[k])}"></td>`).join("")}
+      <td><button class="danger" data-delo="${i}">삭제</button></td></tr>`).join("")}</table></div>
+      <div class="row" style="margin-top:12px"><button id="addo">특가/추가요금 추가</button></div></div>`;
+    $("#addwd").onclick = () => { collect(); const free = [...Array(7).keys()].find(d => !(d in P.weekdays)); if (free === undefined) return; P.weekdays[free] = { nights: 2, prices: {} }; renderPane(); };
+    $("#addo").onclick = () => { collect(); P.overrides.push({ date: "", tone: "sp", label: null, prices: {} }); renderPane(); };
+    document.querySelectorAll("[data-delwd]").forEach(b => b.onclick = () => { collect(); delete P.weekdays[b.dataset.delwd]; renderPane(); });
+    document.querySelectorAll("[data-delo]").forEach(b => b.onclick = () => { collect(); P.overrides.splice(+b.dataset.delo, 1); renderPane(); });
+  } else {
+    pane.innerHTML = `<div class="card"><h2>화면 구역 (위에서 아래 순서)</h2>
+      <p class="hint">각 구역의 글·카드 내용은 JSON입니다. 따옴표와 쉼표를 바꾸지 않도록 주의하세요. 요금표 구역의 요금은 [요금 규칙] 탭에서 관리되어 여기에는 나오지 않습니다.</p>
+      ${P.sections.map((s, i) => `<div class="card" style="background:var(--bg)"><div class="row"><div><label>구역 종류</label><input value="${esc(s.type)}" readonly></div>
+        <div><label>id</label><input data-s="${i}" data-k="id" value="${esc(s.id)}"></div><div><label>메뉴 이름</label><input data-s="${i}" data-k="nav" value="${esc(s.nav)}"></div>
+        <button data-up="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button data-dn="${i}" ${i === P.sections.length - 1 ? "disabled" : ""}>↓</button></div>
+        <label>옵션 (JSON)</label><textarea data-s="${i}" data-k="options" style="min-height:50px">${esc(JSON.stringify(s.options || {}))}</textarea>
+        <label>내용 (JSON)</label><textarea data-s="${i}" data-k="content">${esc(JSON.stringify(s.content, null, 1))}</textarea></div>`).join("")}</div>`;
+    document.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { if (!collect()) return; const i = +b.dataset.up; [P.sections[i - 1], P.sections[i]] = [P.sections[i], P.sections[i - 1]]; renderPane(); });
+    document.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => { if (!collect()) return; const i = +b.dataset.dn; [P.sections[i + 1], P.sections[i]] = [P.sections[i], P.sections[i + 1]]; renderPane(); });
+  }
+}
+
+/* 현재 화면 입력값을 P에 반영. 성공 true */
+function collect() {
+  const v = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+  if (tab === "basic") {
+    if (v("f_slug") !== undefined && P.status === "draft") P.slug = v("f_slug").trim();
+    if (v("f_title") !== undefined) {
+      P.title = v("f_title").trim();
+      P.theme = { ...(P.theme || {}), seo: { ...(P.theme?.seo || {}), description: v("f_seo") } };
+      P.company = { ...P.company, name: v("f_cname"), tel: v("f_ctel"), address: v("f_caddr"), bizRegNo: v("f_cbiz").trim() || null };
+      P.hero = { ...P.hero, tag: v("f_htag"), title: v("f_htitle"), sub: v("f_hsub") };
+    }
+  } else if (tab === "hotels") {
+    document.querySelectorAll("[data-h]").forEach(e => { P.hotels[+e.dataset.h][e.dataset.k] = e.value.trim(); });
+  } else if (tab === "fare") {
+    if (v("f_ps") !== undefined) P.farePeriod = v("f_ps") && v("f_pe") ? `[${v("f_ps")},${v("f_pe")}]` : null;
+    const nw = {};
+    document.querySelectorAll("[data-wd]").forEach(e => {
+      const old = e.dataset.wd, row = (nw[old] ??= { nights: 0, prices: {}, wd: old });
+      if (e.dataset.k === "wd") row.wd = e.value; else if (e.dataset.k === "nights") row.nights = +e.value;
+      else if (e.value !== "") row.prices[e.dataset.k.slice(2)] = +e.value;
+    });
+    P.weekdays = {}; for (const r of Object.values(nw)) P.weekdays[r.wd] = { nights: r.nights, prices: r.prices };
+    document.querySelectorAll("[data-o]").forEach(e => {
+      const o = P.overrides[+e.dataset.o], k = e.dataset.k;
+      if (k === "date" || k === "tone") o[k] = e.value; else if (e.value !== "") (o.prices ??= {})[k.slice(2)] = +e.value; else delete o.prices[k.slice(2)];
+    });
+  } else if (tab === "sections") {
+    for (const e of document.querySelectorAll("[data-s]")) {
+      const s = P.sections[+e.dataset.s], k = e.dataset.k;
+      if (k === "id" || k === "nav") s[k] = e.value.trim() || null;
+      else { try { s[k] = JSON.parse(e.value || "{}"); } catch (er) { setMsg("err", `${+e.dataset.s + 1}번 구역 ${k === "content" ? "내용" : "옵션"} JSON 오류: ${er.message}`); return false; } }
+    }
+  }
+  return true;
+}
+
+async function save() {
+  if (!collect()) return;
+  const { errs, warns } = validate(P);
+  if (errs.length) { setMsg("err", errs.join("\n")); $("#msg").firstChild.style.whiteSpace = "pre-line"; return; }
+  const b = $("#save"); b.disabled = true;
+  try {
+    await call("save", { product: { slug: P.slug, title: P.title, company: P.company, hero: P.hero, theme: P.theme, farePeriod: P.farePeriod, calc: P.calc || {},
+      hotels: P.hotels, weekdays: P.weekdays, overrides: P.overrides, sections: P.sections } });
+    $("#msg").innerHTML = note("ok", "저장되었습니다.") + warns.map(w => note("warn", w)).join("");
+    P.status = P.status || "draft";
+  } catch (e) { setMsg("err", e.message); }
+  b.disabled = false;
+}
+async function togglePublish() {
+  if (!collect()) return;
+  const to = P.status === "published" ? "draft" : "published";
+  const { errs, warns } = validate(P);
+  if (to === "published") {
+    if (errs.length) { setMsg("err", "공개 전 오류를 먼저 고치세요:\n" + errs.join("\n")); $("#msg").firstChild.style.whiteSpace = "pre-line"; return; }
+    if (!confirm((warns.length ? "경고 " + warns.length + "건이 있습니다:\n- " + warns.join("\n- ") + "\n\n" : "") + "고객 조회에 공개할까요? (먼저 저장이 되어 있어야 합니다)")) return;
+  }
+  try { await call("setStatus", { slug: P.slug, status: to }); P.status = to; viewEdit(to === "published" ? "공개되었습니다." : "비공개(작성중)로 전환했습니다."); }
+  catch (e) { setMsg("err", e.message); }
+}
+function download() {
+  if (!collect()) return;
+  const blob = new Blob([JSON.stringify(toProductJson(P), null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "product.json"; a.click(); URL.revokeObjectURL(a.href);
+}
+
+token ? viewList() : viewLogin();
+</script>
+</body>
+</html>
