@@ -82,7 +82,7 @@ exceptions: 특정 날짜 추가요금 (tone을 "hol"로)
 
 - 화면 파일: `product-template/admin/index.html` (파일 1개. 브라우저로 열어 PIN으로 로그인)
 - 서버: Supabase Edge Function `pp-admin` + 전용 스키마 `product_pages` (`supabase/001_init.sql`, `supabase/functions/pp-admin/index.ts`)
-- 할 수 있는 일: 상품 목록, 새 상품, product.json 파일 가져오기, 기본정보·호텔·요금 규칙·화면 구역 편집, 저장 전 자동 검수, 공개/비공개 전환, product.json 내려받기
+- 할 수 있는 일: 상품 목록, 새 상품, product.json 파일 가져오기, 기본정보·호텔·요금 규칙·화면 구역 편집(화면 구역은 입력칸으로 수정, 카드·항목 추가/삭제/순서 이동, 구역 복제/삭제), 저장 전 자동 검수, 공개/비공개 전환, product.json 내려받기
 - 내려받은 `product.json`을 `products/<상품>/`에 넣고 `build.py`를 실행하면 기존처럼 페이지가 만들어집니다.
 - PIN은 Supabase 대시보드의 Edge Function Secrets(`PP_ADMIN_PIN`)에만 저장됩니다. 5번 틀리면 15분 잠기고 로그인은 8시간 유지됩니다.
 - 고객 조회용 함수 `public.pp_get_published_product(slug)`는 공개(published) 상품만 돌려줍니다.

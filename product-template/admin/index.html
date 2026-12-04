@@ -44,6 +44,19 @@ td input,td select{min-height:40px}
 .list-item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .hint{font-size:13px;color:var(--mute)}
 .hidden{display:none}
+.sec{border:1px solid var(--line);border-radius:10px;margin:10px 0;background:var(--bg)}
+.sec>summary{padding:12px 14px;cursor:pointer;font-weight:600;min-height:44px}
+.sec>.body{padding:4px 14px 14px}
+fieldset.fs{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:6px 12px 12px;min-width:0}
+fieldset.fs>legend{font-size:14px;color:var(--mute);padding:0 6px}
+.itm{border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}
+.itm .bar{display:flex;gap:6px;justify-content:flex-end;margin-bottom:4px}
+.itm .bar button,.mini{min-height:36px;padding:0 12px;font-size:14px}
+.cells{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cells>input,.cells>textarea{flex:1 1 120px;min-height:40px}
+.chk{display:flex;gap:8px;align-items:center;margin:10px 0}
+.chk input{width:auto;min-height:0}
+
 </style>
 </head>
 <body>
@@ -262,16 +275,91 @@ function renderPane() {
     document.querySelectorAll("[data-delwd]").forEach(b => b.onclick = () => { collect(); delete P.weekdays[b.dataset.delwd]; renderPane(); });
     document.querySelectorAll("[data-delo]").forEach(b => b.onclick = () => { collect(); P.overrides.splice(+b.dataset.delo, 1); renderPane(); });
   } else {
-    pane.innerHTML = `<div class="card"><h2>화면 구역 (위에서 아래 순서)</h2>
-      <p class="hint">각 구역의 글·카드 내용은 JSON입니다. 따옴표와 쉼표를 바꾸지 않도록 주의하세요. 요금표 구역의 요금은 [요금 규칙] 탭에서 관리되어 여기에는 나오지 않습니다.</p>
-      ${P.sections.map((s, i) => `<div class="card" style="background:var(--bg)"><div class="row"><div><label>구역 종류</label><input value="${esc(s.type)}" readonly></div>
-        <div><label>id</label><input data-s="${i}" data-k="id" value="${esc(s.id)}"></div><div><label>메뉴 이름</label><input data-s="${i}" data-k="nav" value="${esc(s.nav)}"></div>
-        <button data-up="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button data-dn="${i}" ${i === P.sections.length - 1 ? "disabled" : ""}>↓</button></div>
-        <label>옵션 (JSON)</label><textarea data-s="${i}" data-k="options" style="min-height:50px">${esc(JSON.stringify(s.options || {}))}</textarea>
-        <label>내용 (JSON)</label><textarea data-s="${i}" data-k="content">${esc(JSON.stringify(s.content, null, 1))}</textarea></div>`).join("")}</div>`;
-    document.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { if (!collect()) return; const i = +b.dataset.up; [P.sections[i - 1], P.sections[i]] = [P.sections[i], P.sections[i - 1]]; renderPane(); });
-    document.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => { if (!collect()) return; const i = +b.dataset.dn; [P.sections[i + 1], P.sections[i]] = [P.sections[i], P.sections[i + 1]]; renderPane(); });
+    renderSections(pane);
   }
+}
+
+/* ===== 구역 편집: 입력칸 자동 생성 (내용 구조를 읽어 칸을 만든다) ===== */
+const LABELS = {eyebrow:"작은 제목",title:"제목",lead:"소개글",cards:"카드",icon:"아이콘",text:"내용",board:"안내판 문구",legs:"구간",no:"편명",route:"노선",time:"시간",note:"참고 문구",badge:"뱃지",tone:"색상",price:"가격",priceNote:"가격 설명",points:"포인트",compare:"비교표",head:"표 머리글",rows:"표 행",t:"글",num:"숫자 정렬",legend:"범례",filters:"필터",key:"키",label:"이름",tableNote:"표 아래 설명",surcharge:"추가요금 안내",calc:"계산기",hotelLabel:"호텔 선택 문구",dateLabel:"출발일 문구",paxLabel:"인원 문구",defaultPax:"기본 인원",airLabel:"항공료 문구",airHint:"항공료 안내",airPlaceholder:"항공료 입력 예시",rooming:"룸 구성 안내",warns:"인원별 경고",lt:"인원 미만",notes:"안내문",withAir:"항공료 포함 시",noAir:"항공료 미포함 시",summaryTitle:"요약 제목",summaryFooter:"요약 맺음말",data:"데이터",tones:"색상 설정",plans:"일정 종류",id:"키",hotel:"호텔",nights:"박수",days:"일차",meta:"부제",items:"항목",tip:"팁",meals:"식사",golf:"골프 일정",image:"이미지 파일명(assets)",alt:"이미지 설명",facts:"정보 표",sources:"출처",u:"링크(https)",reference:"참고 명소",blocks:"블록",h:"소제목",p:"문단",cls:"스타일",faq:"자주 묻는 질문",q:"질문",a:"답변",contact:"문의처",badgeTone:"뱃지 색",sp:"특가",hol:"공휴일 추가요금",sub:"부제",desc:"설명",name:"이름",tel:"전화",body:"본문"};
+const LONG = new Set(["lead","text","note","tip","p","a","tableNote","priceNote","rooming","summaryFooter","withAir","noAir","airHint","desc","body","sub"]);
+const lab = k => LABELS[k] || k;
+const SECNAME = {why:"장점",flights:"항공",lineup:"상품 구성",fares:"요금·계산기",itinerary:"일정표",hotels:"호텔",facilities:"시설(골프장 등)",sights:"관광지",guide:"안내·FAQ"};
+
+function el(tag, props = {}, ...kids) { const e = document.createElement(tag); Object.assign(e, props); kids.flat().forEach(k => e.append(k)); return e; }
+function blankLike(v, tuple) {
+  if (typeof v === "string") return ""; if (typeof v === "number") return v; if (typeof v === "boolean") return false; if (v === null) return "";
+  if (Array.isArray(v)) return tuple ? v.map(x => blankLike(x, false)) : [];
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blankLike(x, false)]));
+}
+function mkInput(parent, key, inline) {
+  const v = parent[key];
+  if (typeof v === "boolean") { const c = el("input", { type: "checkbox", checked: v, onchange: () => { parent[key] = c.checked; } }); return inline ? c : el("label", { className: "chk" }, c, lab(key)); }
+  if (typeof v === "number") { const i = el("input", { type: "number", value: v, oninput: () => { parent[key] = i.value === "" ? 0 : +i.value; } }); return inline ? i : el("div", {}, el("label", {}, lab(key)), i); }
+  const long = LONG.has(key) || String(v ?? "").length > 60 || String(v ?? "").includes("\n");
+  const i = el(long && !inline ? "textarea" : "input", { value: v ?? "", oninput: () => { parent[key] = i.value; } });
+  if (i.tagName === "TEXTAREA") { i.style.cssText = "min-height:80px;font-family:inherit;font-size:15px"; i.value = v ?? ""; }
+  return inline ? i : el("div", {}, el("label", {}, lab(key)), i);
+}
+function mkNode(parent, key, redraw) {
+  const v = parent[key];
+  if (Array.isArray(v)) return mkArray(parent, key, redraw);
+  if (v && typeof v === "object") return el("fieldset", { className: "fs" }, el("legend", {}, lab(key)), Object.keys(v).map(k => mkNode(v, k, redraw)));
+  return mkInput(parent, key, false);
+}
+function mkArray(parent, key, redraw) {
+  const arr = parent[key], box = el("fieldset", { className: "fs" }, el("legend", {}, `${lab(key)} (${arr.length})`));
+  const tuple = arr.length && arr.every(x => Array.isArray(x));
+  const move = (i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; redraw(); };
+  arr.forEach((it, i) => {
+    const bar = el("div", { className: "bar" }, el("button", { className: "mini", type: "button", textContent: "↑", disabled: i === 0, onclick: () => move(i, -1) }),
+      el("button", { className: "mini", type: "button", textContent: "↓", disabled: i === arr.length - 1, onclick: () => move(i, 1) }),
+      el("button", { className: "mini danger", type: "button", textContent: "삭제", onclick: () => { if (confirm("이 항목을 삭제할까요?")) { arr.splice(i, 1); redraw(); } } }));
+    let body;
+    if (Array.isArray(it)) body = el("div", { className: "cells" }, it.map((_, j) => (it[j] && typeof it[j] === "object" && !Array.isArray(it[j])) ? mkNode(it, j, redraw) : mkInput(it, j, true)));
+    else if (it && typeof it === "object") body = el("div", {}, Object.keys(it).map(k => mkNode(it, k, redraw)));
+    else body = mkInput(arr, i, true);
+    box.append(el("div", { className: "itm" }, bar, body));
+  });
+  const addBtn = (text, make) => el("button", { className: "mini", type: "button", textContent: text, onclick: () => { arr.push(make()); redraw(); } });
+  const last = arr[arr.length - 1];
+  const adds = [];
+  if (key === "items" && !arr.some(x => Array.isArray(x))) {
+    adds.push(addBtn("+ 일반 항목", () => ""), addBtn("+ 골프 항목", () => ({ t: "", golf: true })));
+  } else if (last === undefined) adds.push(addBtn("+ 추가", () => ""));
+  else adds.push(addBtn("+ 추가", () => blankLike(last, tuple)));
+  box.append(el("div", { className: "row" }, adds));
+  return box;
+}
+function renderSections(pane) {
+  pane.innerHTML = "";
+  const card = el("div", { className: "card" }, el("h2", {}, "화면 구역 (위에서 아래 순서)"),
+    el("p", { className: "hint" }, "글은 칸에 바로 입력하세요. <b> <br> <a> 같은 간단한 HTML 태그가 들어 있는 글은 태그를 지우지 마세요. 입력은 즉시 반영되고, [저장]을 눌러야 서버에 저장됩니다. 요금표의 요금은 [요금 규칙] 탭에서 수정합니다."));
+  const redraw = () => { const open = [...pane.querySelectorAll("details.sec")].map(d => d.open); renderSections(pane); pane.querySelectorAll("details.sec").forEach((d, i) => { d.open = !!open[i]; }); };
+  P.sections.forEach((sec, i) => {
+    sec.options ||= {};
+    const title = sec.content?.title ? ` — ${String(sec.content.title).replace(/<[^>]*>/g, "").slice(0, 30)}` : "";
+    const d = el("details", { className: "sec" }, el("summary", {}, `${i + 1}. ${SECNAME[sec.type] || sec.type}${title}`));
+    const body = el("div", { className: "body" });
+    const move = dd => { const j = i + dd; if (j < 0 || j >= P.sections.length) return; [P.sections[i], P.sections[j]] = [P.sections[j], P.sections[i]]; redraw(); };
+    body.append(el("div", { className: "row" },
+      el("div", {}, el("label", {}, "구역 id (화면 내 이동용)"), el("input", { value: sec.id ?? "", oninput: e => { sec.id = e.target.value.trim() || null; } })),
+      el("div", {}, el("label", {}, "상단 메뉴 이름 (비우면 메뉴에 안 나옴)"), el("input", { value: sec.nav ?? "", oninput: e => { sec.nav = e.target.value.trim() || null; } })),
+      el("button", { type: "button", textContent: "↑", disabled: i === 0, onclick: () => move(-1) }),
+      el("button", { type: "button", textContent: "↓", disabled: i === P.sections.length - 1, onclick: () => move(1) }),
+      el("button", { type: "button", textContent: "복제", onclick: () => { P.sections.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...sec, id: (sec.id || sec.type) + "2", nav: null }))); redraw(); } }),
+      el("button", { type: "button", className: "danger", textContent: "삭제", onclick: () => { if (confirm("이 구역을 통째로 삭제할까요?")) { P.sections.splice(i, 1); redraw(); } } })));
+    body.append(el("div", { className: "row" }, ["tight", "band", "bandTop"].map(k => el("label", { className: "chk" },
+      el("input", { type: "checkbox", checked: !!sec.options[k], onchange: e => { if (e.target.checked) sec.options[k] = true; else delete sec.options[k]; } }),
+      { tight: "위 여백 좁게", band: "배경 띠", bandTop: "위쪽 띠" }[k]))));
+    Object.keys(sec.content).forEach(k => body.append(mkNode(sec.content, k, redraw)));
+    const adv = el("details", {}, el("summary", { className: "hint" }, "고급: JSON으로 직접 편집"));
+    const ta = el("textarea", { value: JSON.stringify(sec.content, null, 1) });
+    adv.append(ta, el("div", { className: "row", style: "margin-top:8px" }, el("button", { type: "button", textContent: "JSON 적용", onclick: () => {
+      try { sec.content = JSON.parse(ta.value); redraw(); } catch (er) { alert("JSON 오류: " + er.message); } } })));
+    body.append(adv);
+    d.append(body); card.append(d);
+  });
+  pane.append(card);
 }
 
 /* 현재 화면 입력값을 P에 반영. 성공 true */
@@ -300,12 +388,6 @@ function collect() {
       const o = P.overrides[+e.dataset.o], k = e.dataset.k;
       if (k === "date" || k === "tone") o[k] = e.value; else if (e.value !== "") (o.prices ??= {})[k.slice(2)] = +e.value; else delete o.prices[k.slice(2)];
     });
-  } else if (tab === "sections") {
-    for (const e of document.querySelectorAll("[data-s]")) {
-      const s = P.sections[+e.dataset.s], k = e.dataset.k;
-      if (k === "id" || k === "nav") s[k] = e.value.trim() || null;
-      else { try { s[k] = JSON.parse(e.value || "{}"); } catch (er) { setMsg("err", `${+e.dataset.s + 1}번 구역 ${k === "content" ? "내용" : "옵션"} JSON 오류: ${er.message}`); return false; } }
-    }
   }
   return true;
 }
