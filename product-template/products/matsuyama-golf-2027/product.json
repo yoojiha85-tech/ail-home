@@ -53,12 +53,20 @@
       {
         "image": "hero_dogo",
         "alt": "해 질 녘 불이 켜진 도고온천 본관"
+      },
+      {
+        "image": "hero_castle",
+        "alt": "벚꽃 사이로 보이는 마쓰야마성 천수각"
+      },
+      {
+        "image": "hero_honkan",
+        "alt": "낮의 도고온천 본관 입구"
       }
     ]
   },
   "footer": {
     "note": "※ 본 안내의 요금·일정은 항공사·현지 사정에 따라 변경될 수 있습니다. 요금 적용 기간: ~2027년 2월 말까지.",
-    "credits": "히어로 사진: 도고온천 본관 야경 ©Japanexperterna.se, <a href=\"https://commons.wikimedia.org/wiki/File:Dogo_onsen_honkan_long_exposure.jpg\" target=\"_blank\" rel=\"noopener\">Wikimedia Commons</a>, <a href=\"https://creativecommons.org/licenses/by-sa/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 3.0</a> (크기 조정)"
+    "credits": "히어로 사진(크기 조정): 도고온천 야경 ©Japanexperterna.se, <a href=\"https://creativecommons.org/licenses/by-sa/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 3.0</a> · 마쓰야마성 ©Jyo81, <a href=\"https://creativecommons.org/licenses/by/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY 3.0</a> · 도고온천 본관 ©Mnd, <a href=\"https://creativecommons.org/licenses/by-sa/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 3.0</a> · 출처 <a href=\"https://commons.wikimedia.org/wiki/Category:D%C5%8Dgo_Onsen_main_building\" target=\"_blank\" rel=\"noopener\">Wikimedia Commons</a>"
   },
   "sections": [
     {
