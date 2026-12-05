@@ -328,6 +328,7 @@ textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);bo
         <div><label>체크인</label><input type="date" id="cIn"></div>
         <div><label>숙박 박수</label><input type="number" id="cNights" min="1" max="30" step="1" value="3" inputmode="numeric"></div>
         <div><label>객실</label><select id="cRoom"></select></div>
+        <div id="cMealWrap" hidden><label>식사조건</label><select id="cMeal"></select></div>
         <div><label>인원 (명)</label><input type="number" id="cPax" min="1" max="4" value="2"></div>
         <div><label>환율 (원/달러)</label><input type="number" id="cFx" step="1"></div>
       </div>
@@ -489,6 +490,25 @@ const diffDays=(a,b)=>Math.round((toDate(b)-toDate(a))/86400000);
 const inRange=(s,a,b)=>s>=a&&s<=b;
 const won=n=>Math.round(n).toLocaleString("ko-KR")+"원";
 
+/* 식사조건: 객실명에 "- (조식포함/조식불포함)"이 붙은 요금표는 객실과 식사조건을 따로 고르게 한다 */
+const MEAL_RE=/\s*-?\s*\((조식\s*불포함|조식\s*포함)\)/;
+let ROOMMAP={};
+function splitRoom(n){const m=n.match(MEAL_RE);return m?{base:n.replace(MEAL_RE,"").trim(),meal:m[1].replace(/\s/g,"")}:{base:n,meal:""}}
+function buildRoomSelect(){
+  ROOMMAP={};const bases=[];
+  DATA.rooms.forEach(r=>{const x=splitRoom(r);if(!ROOMMAP[x.base]){ROOMMAP[x.base]={};bases.push(x.base)}ROOMMAP[x.base][x.meal]=r});
+  $("cRoom").innerHTML=bases.map(b=>`<option>${esc(b)}</option>`).join("");
+  $("cMealWrap").hidden=!DATA.rooms.some(r=>splitRoom(r).meal);
+  fillMeal();
+}
+function fillMeal(){
+  const m=ROOMMAP[$("cRoom").value]||{};
+  const keys=Object.keys(m).sort((a,b)=>(a==="조식포함"?0:1)-(b==="조식포함"?0:1));
+  const cur=$("cMeal").value;
+  $("cMeal").innerHTML=keys.map(k=>`<option value="${esc(k)}">${esc(k||"식사 구분 없음")}</option>`).join("");
+  if(keys.includes(cur))$("cMeal").value=cur;
+}
+function resolveRoom(){const m=ROOMMAP[$("cRoom").value]||{};return m[$("cMeal").value]||Object.values(m)[0]||$("cRoom").value}
 function calc(inD,outD,room,pax,fx){
   const nights=diffDays(inD,outD);
   if(!(nights>0))return {err:"체크아웃이 체크인보다 뒤여야 합니다."};
@@ -563,7 +583,7 @@ function renderCustQuote(ctx){
 function renderCalc(){renderCustQuote(renderCalcInner())}
 function renderCalcInner(){
   if(DATA.noRates){$("calcOut").innerHTML=`<div class="alert bad">${esc(DATA.message||"요금표가 아직 등록되지 않았습니다.")}</div>`;return null}
-  const inD=$("cIn").value,nn=Math.floor(+$("cNights").value),outD=(inD&&nn>0)?addDays(inD,nn):"",room=$("cRoom").value,pax=+$("cPax").value||2,fx=+$("cFx").value||0;
+  const inD=$("cIn").value,nn=Math.floor(+$("cNights").value),outD=(inD&&nn>0)?addDays(inD,nn):"",room=resolveRoom(),pax=+$("cPax").value||2,fx=+$("cFx").value||0;
   const box=$("calcOut");
   if(!inD||!outD){box.textContent="체크인 날짜와 박수를 입력하세요.";return null}
   if(!(fx>0)){box.innerHTML=`<div class="alert">환율을 입력하세요.</div>`;return null}
@@ -588,7 +608,7 @@ function renderCalcInner(){
 function renderStaff(){
   if(DATA.noRates){
     const msg=`<div class="alert bad">${esc(DATA.message||"요금표가 아직 등록되지 않았습니다.")}</div><p class="note">정책 검수와 고객 공개는 사용할 수 있습니다.</p>`;
-    $("demoBar").hidden=true;$("cRoom").innerHTML="";
+    $("demoBar").hidden=true;$("cRoom").innerHTML="";$("cMealWrap").hidden=true;
     ["cIn","cNights","cRoom","cPax","cFx","cTrans","cJungle"].forEach(i=>$(i).oninput=renderCalc);$("qToggle").onchange=renderCalc;
     $("kIn").oninput=()=>{};
     ["calcOut","ratesTbl","cancelOut","cancelTbl","rulesBox","checkBox"].forEach(i=>$(i).innerHTML=msg);
@@ -596,9 +616,10 @@ function renderStaff(){
     return;
   }
   $("demoBar").hidden=true;
-  $("cRoom").innerHTML=DATA.rooms.map(r=>`<option>${esc(r)}</option>`).join("");
+  buildRoomSelect();
   $("cFx").value=DATA.fx||""; // 서버에 기본 환율이 없으면 직원이 입력
-  ["cIn","cNights","cRoom","cPax","cFx","cTrans","cJungle"].forEach(i=>$(i).oninput=renderCalc);
+  ["cIn","cNights","cMeal","cPax","cFx","cTrans","cJungle"].forEach(i=>$(i).oninput=renderCalc);
+  $("cRoom").addEventListener("input",()=>{fillMeal();renderCalc()});
   $("qToggle").onchange=renderCalc;
   $("kIn").oninput=()=>{const d=$("kIn").value;if(!d)return;const c=cancelFor(d);
     $("cancelOut").innerHTML=c==null?`<div class="alert">원본에 이 날짜의 규정이 없습니다. 확인 필요.</div>`:`체크인 <b>${c}일 전</b> = <b>${addDays(d,-c)}</b> 부터 100% 패널티`};
