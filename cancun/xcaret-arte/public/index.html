@@ -48,7 +48,26 @@ th{background:#faf3ee;font-weight:500;white-space:nowrap}
 .btn{display:inline-block;border:0;cursor:pointer;background:var(--rose-d);color:#fff;padding:13px 26px;border-radius:999px;font-size:1rem;font-family:inherit;text-decoration:none}
 .btn.ghost{background:#fff;color:var(--rose-d);border:1px solid var(--rose)}
 .fab{position:fixed;right:16px;bottom:16px;z-index:50}
-footer{padding:30px 0 90px;text-align:center;color:var(--mute);font-size:.8rem}
+.ft{background:#333537;color:#cfd1d3;padding:48px 20px 90px;font-weight:300;border-top:1px solid #4a4d51;text-align:left}
+.ft-in{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:7fr 5fr;gap:40px;align-items:center}
+@media(max-width:900px){.ft-in{grid-template-columns:1fr;gap:28px}}
+.ft h2{color:#fff;font-size:1.3rem;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:10px}
+.ft h2 i{color:#5a5e63;font-style:normal;font-weight:300}
+.ft .sub{font-size:.88rem;color:#b0b3b7;margin-bottom:22px}
+.ft .row{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.85rem;margin-bottom:8px}
+.ft .row b{color:#fff;font-weight:500;margin-right:6px}
+.ft .row .sp{color:#5a5e63;font-size:.65rem}
+.ft .addr{margin-top:14px;font-size:.85rem}.ft .addr a{color:inherit;text-decoration:none;border-bottom:1px solid transparent}.ft .addr a:hover{color:#fff;border-color:rgba(255,255,255,.3)}
+.ft .box{background:#3e4145;border:1px solid #4a4d51;border-radius:14px;padding:22px}
+.ft .box h3{color:#9ca3af;font-size:.68rem;letter-spacing:.15em;margin-bottom:6px}
+.ft .tel{display:block;font-size:1.9rem;font-weight:700;color:#fff;text-decoration:none;margin-bottom:12px}
+.ft .hrs{font-size:.88rem;color:#d1d5db;border-bottom:1px solid #55585d;padding-bottom:16px;margin-bottom:16px}
+.ft .hrs div{display:flex}.ft .hrs span:first-child{width:92px;opacity:.6;flex-shrink:0}.ft .hrs em{color:#60a5fa;font-style:normal;font-size:.75rem;margin-left:6px}
+.ft .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ft .btns a{display:flex;align-items:center;justify-content:center;padding:13px 6px;border-radius:9px;font-size:.8rem;font-weight:700;text-decoration:none}
+.ft .kk{background:#fae100;color:#3c1e1e}.ft .nv{background:#03c75a;color:#fff}
+.ft .copy{max-width:1100px;margin:36px auto 0;padding-top:24px;border-top:1px solid #4a4d51;text-align:center;font-size:.75rem;color:#84888e}
+.ft .notice{max-width:1100px;margin:0 auto 28px;font-size:.75rem;color:#9ca3af;text-align:center}
 /* staff */
 #staffBtn{position:fixed;left:16px;bottom:16px;z-index:60;background:#fff;border:1px solid var(--line);color:var(--mute);font-size:.78rem;padding:7px 12px;border-radius:999px;cursor:pointer}
 .modal{position:fixed;inset:0;background:rgba(30,20,15,.55);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
@@ -267,7 +286,25 @@ textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);bo
   </div></div>
 </section>
 
-<footer><div class="wrap">(주)아일항공여행사 · 허니트립<br>특전과 이용 조건은 호텔 사정에 따라 사전 공지 없이 변경될 수 있습니다.</div></footer>
+<footer class="ft">
+  <p class="notice">특전과 이용 조건은 호텔 사정에 따라 사전 공지 없이 변경될 수 있습니다.</p>
+  <div class="ft-in">
+    <div>
+      <h2><span>아일항공여행사</span><i>|</i><span>모두투어 서문점</span></h2>
+      <p class="sub">고객님의 소중한 여행을 처음부터 끝까지 함께하는 아일항공여행사입니다.</p>
+      <div class="row"><span><b>상호명</b>(주)아일항공여행사</span><span class="sp">|</span><span><b>대표이사</b>이경수</span><span class="sp">|</span><span><b>사업자번호</b>301-81-322515</span></div>
+      <div class="row"><span><b>관광사업등록증</b>제 2024-000001호</span><span class="sp">|</span><span><b>통신판매업</b>제 2015-충북청주-1092호</span></div>
+      <div class="addr">📍 <a href="https://naver.me/FE39qGUB" target="_blank" rel="noopener">충북 청주시 상당구 남사로 93번길 5-1번지 충북웨딩타운 내 (모두투어)</a></div>
+    </div>
+    <div class="box">
+      <h3>CUSTOMER CENTER</h3>
+      <a class="tel" href="tel:0432507777">043-250-7777</a>
+      <div class="hrs"><div><span>평일</span><span>10:00 ~ 18:00</span></div><div><span>주말/공휴일</span><span>11:00 ~ 18:00<em>(예약 상담 가능)</em></span></div><div><span></span><span>[매주 화요일 휴무]</span></div></div>
+      <div class="btns"><a class="kk" href="http://pf.kakao.com/_xlxaXBs/chat" target="_blank" rel="noopener">카카오 실시간 상담</a><a class="nv" href="https://map.naver.com/p/search/%EC%95%84%EC%9D%BC%ED%95%AD%EA%B3%B5%EC%97%AC%ED%96%89%EC%82%AC/place/1983566624" target="_blank" rel="noopener">네이버 상담 예약</a></div>
+    </div>
+  </div>
+  <p class="copy">&copy; 2026 아일항공여행사. All rights reserved.</p>
+</footer>
 
 <!-- ============ 직원 화면 ============ -->
 <button id="staffBtn" type="button">직원 로그인</button>
@@ -355,7 +392,7 @@ textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);bo
 const CONFIG = {
   SUPABASE_URL: "https://zdcwtspzgvtxdsqvjvqv.supabase.co",
   SUPABASE_KEY: "sb_publishable_itY9FPtA8UiIcyPF4qRhuQ_59WOUcgO",
-  TEL: "",
+  TEL: "0432507777",
   // 사진 주소 (공식 사이트 등). 빈칸이면 자리표시만 보입니다.
   HERO: "",
   GALLERY: ["","","","","",""],
