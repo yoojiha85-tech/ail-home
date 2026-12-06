@@ -7,6 +7,7 @@ import Partners from './pages/Partners.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Calendar from './pages/Calendar.jsx'
 import AirVI from './pages/AirVI.jsx'
+import Settlement from './pages/Settlement.jsx'
 import Docs from './pages/Docs.jsx'
 import Staff from './pages/Staff.jsx'
 import Consults from './pages/Consults.jsx'
@@ -82,6 +83,7 @@ export default function App() {
     ['new', '➕', '예약 등록'],
     ['partners', '🤝', '거래처'],
     ['monthly', '📊', '통합 현황'],
+    ['settle', '🧾', '허니문 정산서'],
     ['airvi', '✈️', '항공 발권 VI'],
   ]
   if (me.role === 'admin') tabs.push(['staff', '👤', '직원'])
@@ -113,6 +115,7 @@ export default function App() {
         {page === 'consult' && <ConsultDetail key={arg} id={arg === 'new' ? undefined : arg} me={me} />}
         {page === 'calendar' && <Calendar />}
         {page === 'airvi' && <AirVI />}
+        {page === 'settle' && <Settlement />}
         {page === 'doc' && <Docs key={arg + arg2} id={arg} kind={arg2 || 'contract'} />}
         {page === 'partners' && <Partners />}
         {page === 'monthly' && <Dashboard />}

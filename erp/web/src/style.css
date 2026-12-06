@@ -250,3 +250,37 @@ textarea.doc-in { display: block; resize: vertical; line-height: 1.5; border: 1p
   .doc-in::placeholder { color: transparent; }
   .doc-t, .doc-sign { break-inside: avoid; }
 }
+
+/* 허니문 정산서 */
+.settle-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.settle-bar h2 { margin: 0 12px 0 0; font-size: 18px; }
+.settle-bar .grow { flex: 1; }
+.settle-title { text-align: center; margin-bottom: 12px; }
+.settle-title small { letter-spacing: 3px; color: var(--muted); text-transform: uppercase; }
+.settle-title h3 { margin: 2px 0 4px; font-size: 20px; }
+.settle-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.settle-kpi div { background: #f6f7fb; border-radius: 10px; padding: 8px 12px; }
+.settle-kpi span { display: block; font-size: 12px; color: var(--muted); }
+.settle-kpi b { font-size: 16px; }
+.settle-table { font-size: 12.5px; }
+.settle-table th { white-space: nowrap; }
+.settle-table td { white-space: nowrap; }
+.settle-table td.couple { min-width: 120px; }
+.settle-table td.dest { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.settle-table td.b { font-weight: 600; }
+.settle-table td.neg { color: var(--red); }
+.settle-table tr.sub td { background: #f3f0ff; font-weight: 600; }
+.settle-table tr.total td { background: #fff4e5; font-weight: 700; border-top: 2px solid #333; }
+.settle .small { font-size: 12px; margin-top: 8px; }
+@page settle { size: A4 landscape; margin: 8mm; }
+@media print {
+  .settle { page: settle; }
+  .settle-sheet { box-shadow: none; border: 0; padding: 0; }
+  .settle-table { font-size: 9px; } .settle-table td, .settle-table th { padding: 3px 4px; }
+  .settle-table td.dest { max-width: none; white-space: normal; }
+  .settle-kpi div { padding: 4px 8px; } .settle-kpi b { font-size: 12px; }
+  .table-wrap { overflow: visible !important; }
+}
+.settle .table-wrap { overflow-x: auto; }
+.settle-table th, .settle-table td { padding: 7px 6px; }
+.settle-table { font-size: 12px; }
