@@ -15,7 +15,7 @@ export default function Consults() {
   const [q, setQ] = useState('')
 
   useEffect(() => {
-    let query = supabase.from('consultations').select('*, staff(name)').is('deleted_at', null)
+    let query = supabase.from('consultations').select('*, staff!staff_id(name)').is('deleted_at', null)
       .order('consult_date', { ascending: false }).order('created_at', { ascending: false })
     if (month) {
       const [y, m] = month.split('-').map(Number)
