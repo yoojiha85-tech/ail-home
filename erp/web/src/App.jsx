@@ -5,6 +5,7 @@ import Bookings from './pages/Bookings.jsx'
 import BookingDetail from './pages/BookingDetail.jsx'
 import Partners from './pages/Partners.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import Calendar from './pages/Calendar.jsx'
 import Staff from './pages/Staff.jsx'
 import Consults from './pages/Consults.jsx'
 import ConsultDetail from './pages/ConsultDetail.jsx'
@@ -75,6 +76,7 @@ export default function App() {
     ['todo', '✅', '오늘 할 일'],
     ['consults', '💬', '상담'],
     ['bookings', '📋', '예약 목록'],
+    ['calendar', '📅', '출발 캘린더'],
     ['new', '➕', '예약 등록'],
     ['partners', '🤝', '거래처'],
     ['monthly', '📊', '통합 현황'],
@@ -106,6 +108,7 @@ export default function App() {
         {page === 'booking' && <BookingDetail key={arg} id={arg} me={me} />}
         {page === 'consults' && <Consults />}
         {page === 'consult' && <ConsultDetail key={arg} id={arg === 'new' ? undefined : arg} me={me} />}
+        {page === 'calendar' && <Calendar />}
         {page === 'partners' && <Partners />}
         {page === 'monthly' && <Dashboard />}
         {page === 'staff' && me.role === 'admin' && <Staff />}
