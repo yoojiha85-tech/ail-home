@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, PRODUCT, won } from '../lib.js'
+import Accounting from './Accounting.jsx'
+import Report from './Report.jsx'
 
 // 통합 예약 현황 (대시보드): 출발일 기준, 취소 제외
 // 색: 매출=파랑, 입금=청록, 순이익=주황 (색약 검사 통과한 3색), 상품은 고정 순서
@@ -27,6 +29,7 @@ function useTip() {
   return { show, hide, el }
 }
 
+export { MonthBars, HBars, short }
 export default function Dashboard() {
   const [all, setAll] = useState([])
   const [year, setYear] = useState(new Date().getFullYear())
@@ -34,10 +37,11 @@ export default function Dashboard() {
   const [part, setPart] = useState(1)
   const [product, setProduct] = useState('')
   const tip = useTip()
+  const [view, setView] = useState('booking')
 
   useEffect(() => {
     supabase.from('booking_summary')
-      .select('id,product,status,depart_on,region,title,staff_name,pax,sale_total,paid_total,expense_total,profit')
+      .select('id,booking_code,product,status,depart_on,region,title,staff_name,pax,sale_total,paid_total,expense_total,profit')
       .neq('status', 'cancelled').not('depart_on', 'is', null)
       .then(({ data }) => setAll(data || []))
   }, [])
@@ -45,8 +49,10 @@ export default function Dashboard() {
   const years = useMemo(() => [...new Set(all.map((r) => +r.depart_on.slice(0, 4)))].sort(), [all])
 
   // 선택한 기간에 속하는지
-  const inPeriod = (r) => {
-    const y = +r.depart_on.slice(0, 4), m = +r.depart_on.slice(5, 7)
+  const inPeriod = (r) => inDate(r.depart_on)
+  const inDate = (d) => {
+    if (!d) return false
+    const y = +d.slice(0, 4), m = +d.slice(5, 7)
     if (y !== year) return false
     if (period === 'quarter') return Math.ceil(m / 3) === part
     if (period === 'half') return (m <= 6 ? 1 : 2) === part
@@ -86,10 +92,16 @@ export default function Dashboard() {
       <div className="dash-head">
         <small>RESERVATION CONTROL</small>
         <h2>통합 예약 현황</h2>
-        <p className="muted">출발일 기준 · 취소 제외 · 패키지 순이익은 커미션</p>
+        <p className="muted">{view === 'account' ? '입금일·지출일 기준 · 실제로 돈이 오간 날로 셈' : '출발일 기준 · 취소 제외 · 패키지 순이익은 커미션'}</p>
       </div>
 
       <div className="card dash-filter">
+        <div className="seg views">
+          <button className={view === 'booking' ? 'on' : ''} onClick={() => setView('booking')}>예약통계</button>
+          <button className={view === 'account' ? 'on' : ''} onClick={() => setView('account')}>회계통계</button>
+        </div>
+        <button className={`outline ${view === 'report' ? 'on' : ''}`} onClick={() => setView('report')}>수익 보고서</button>
+        <span className="break" />
         <label>연도
           <select value={year} onChange={(e) => setYear(+e.target.value)}>
             {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
@@ -113,6 +125,9 @@ export default function Dashboard() {
         <span className="pill">{periodLabel}</span>
       </div>
 
+      {view === 'account' && <Accounting inDate={inDate} year={year} product={product} periodLabel={periodLabel} tip={tip} MonthBars={MonthBars} HBars={HBars} />}
+      {view === 'report' && <Report rows={rows} periodLabel={periodLabel} />}
+      {view === 'booking' && <>
       <div className="kpis">
         <div className="kpi" style={{ '--k': '#257de0' }}><span>예약 건수</span><b>{rows.length.toLocaleString()}건</b><small>총 {pax.toLocaleString()}명</small></div>
         <div className="kpi" style={{ '--k': '#1f3a5f' }}><span>총 매출</span><b>{won(sale)}</b><small>출발일 기준 판매금액</small></div>
@@ -157,15 +172,18 @@ export default function Dashboard() {
           </tbody>
         </table>
       </div>
+      </>}
       {tip.el}
     </section>
   )
 }
 
 // 월별 묶음 막대 (매출·입금·순이익). 한 개의 축만 사용
-function MonthBars({ months, tip }) {
-  const W = 720, H = 300, top = 12, bottom = 24, left = 44
-  const raw = Math.max(1, ...months.flatMap((m) => [m.sale, m.paid, m.profit]))
+const SALES_SERIES = [['sale', '매출', C.sale], ['paid', '입금', C.paid], ['profit', '예상 순이익', C.profit]]
+function MonthBars({ months, tip, series = SALES_SERIES, W = 720 }) {
+  const H = 300, top = 12, bottom = 24, left = 44
+  const drawn = series.filter(([, , c]) => c)
+  const raw = Math.max(1, ...months.flatMap((m) => drawn.map(([k]) => m[k])))
   // 눈금은 보기 좋은 숫자로 (예: 0, 5천만, 1억, 1.5억, 2억)
   const mag = 10 ** Math.floor(Math.log10(raw / 4))
   const stepV = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((v) => v * 4 >= raw)
@@ -180,16 +198,15 @@ function MonthBars({ months, tip }) {
       ))}
       {months.map((m, i) => {
         const cx = left + step * i + step / 2
-        const bars = [['sale', '매출'], ['paid', '입금'], ['profit', '예상 순이익']]
         return (
           <g key={m.m} opacity={m.on ? 1 : 0.35}
-            onMouseMove={(e) => tip.show(e, <><b>{m.m}월</b> · {m.count}건<br />매출 {won(m.sale)}<br />입금 {won(m.paid)}<br />예상 순이익 {won(m.profit)}</>)}
+            onMouseMove={(e) => tip.show(e, <><b>{m.m}월</b>{m.count != null && ` · ${m.count}건`}{series.map(([k, label]) => <div key={k}>{label} {won(m[k])}</div>)}</>)}
             onMouseLeave={tip.hide}>
             <rect x={cx - step / 2} y={top} width={step} height={H - top - bottom} fill="transparent" />
-            {bars.map(([k], j) => {
+            {drawn.map(([k, , color], j) => {
               const v = Math.max(m[k], 0), h = H - bottom - y(v)
-              const x = cx + (j - 1) * (bw + 2) - bw / 2
-              return h > 0 && <path key={k} d={roundTop(x, y(v), bw, h, Math.min(4, bw / 2, h))} fill={C[k]} />
+              const x = cx + (j - (drawn.length - 1) / 2) * (bw + 2) - bw / 2
+              return h > 0 && <path key={k} d={roundTop(x, y(v), bw, h, Math.min(4, bw / 2, h))} fill={color} />
             })}
             <text x={cx} y={H - 6} className="axis" textAnchor="middle">{m.m}월</text>
           </g>
