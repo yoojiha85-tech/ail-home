@@ -423,5 +423,6 @@ create policy staff_admin on staff for all    to authenticated using (is_admin()
 alter table change_log enable row level security;
 create policy log_read on change_log for select to authenticated using (is_staff());
 
--- 함수가 아무나 실행되지 않게
+
 revoke execute on function sync_booking_tasks(uuid) from public, anon;
+grant execute on function sync_booking_tasks(uuid) to authenticated;  -- 직원 저장 시 트리거가 사용

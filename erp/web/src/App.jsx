@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './lib.js'
+import Todo from './pages/Todo.jsx'
+import Bookings from './pages/Bookings.jsx'
+import BookingDetail from './pages/BookingDetail.jsx'
+import Partners from './pages/Partners.jsx'
+import Monthly from './pages/Monthly.jsx'
+import Staff from './pages/Staff.jsx'
+
+// 주소 뒤 #todo, #bookings, #booking/<id>, #new, #partners, #monthly, #staff 로 화면 이동
+const useHash = () => {
+  const [hash, setHash] = useState(location.hash.slice(1) || 'todo')
+  useEffect(() => {
+    const on = () => setHash(location.hash.slice(1) || 'todo')
+    addEventListener('hashchange', on)
+    return () => removeEventListener('hashchange', on)
+  }, [])
+  return hash
+}
+
+function Login() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [err, setErr] = useState('')
+  const submit = async (e) => {
+    e.preventDefault()
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) setErr('이메일 또는 비밀번호를 확인해 주세요.')
+  }
+  return (
+    <form className="login card" onSubmit={submit}>
+      <h1>아일항공여행사 예약관리</h1>
+      <input placeholder="이메일" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <input placeholder="비밀번호" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      {err && <p className="error">{err}</p>}
+      <button className="primary">로그인</button>
+    </form>
+  )
+}
+
+export default function App() {
+  const [session, setSession] = useState(undefined)
+  const [me, setMe] = useState(null)
+  const hash = useHash()
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (!session) return setMe(null)
+    supabase.from('staff').select('*').eq('id', session.user.id).maybeSingle().then(({ data }) => setMe(data))
+  }, [session])
+
+  if (session === undefined) return null
+  if (!session) return <Login />
+  if (me === null) return <div className="card">직원 등록이 필요합니다. 관리자에게 문의해 주세요.</div>
+
+  const [page, arg] = hash.split('/')
+  const tabs = [['todo', '오늘 할 일'], ['bookings', '예약 목록'], ['new', '+ 예약 등록'], ['partners', '거래처'], ['monthly', '월별 현황']]
+  if (me.role === 'admin') tabs.push(['staff', '직원'])
+
+  return (
+    <>
+      <nav>
+        <b>아일항공</b>
+        {tabs.map(([k, label]) => (
+          <a key={k} href={`#${k}`} className={page === k ? 'on' : ''}>{label}</a>
+        ))}
+        <span className="spacer" />
+        <span className="muted">{me.name}</span>
+        <button onClick={() => supabase.auth.signOut()}>로그아웃</button>
+      </nav>
+      <main>
+        {page === 'todo' && <Todo me={me} />}
+        {page === 'bookings' && <Bookings />}
+        {page === 'new' && <BookingDetail key="new" me={me} />}
+        {page === 'booking' && <BookingDetail key={arg} id={arg} me={me} />}
+        {page === 'partners' && <Partners />}
+        {page === 'monthly' && <Monthly />}
+        {page === 'staff' && me.role === 'admin' && <Staff />}
+      </main>
+    </>
+  )
+}
