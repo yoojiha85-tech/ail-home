@@ -100,6 +100,18 @@ export default function BookingDetail({ id, me }) {
         </div>
       )}
 
+      {id && (
+        <div className={`doc-bar ${['contracted', 'ticketed'].includes(b.status) ? 'hot' : ''}`}>
+          <b>📄 서류</b>
+          <a className="btn" href={`#doc/${id}/contract`}>계약서</a>
+          <a className="btn" href={`#doc/${id}/confirm`}>예약확인서</a>
+          <a className="btn" href={`#doc/${id}/request`}>예약의뢰서</a>
+          <span className="muted">{['contracted', 'ticketed'].includes(b.status)
+            ? '계약된 예약이에요. 이름·날짜·금액·항공이 자동으로 채워져요.'
+            : '상태를 "계약"으로 저장하면 계약서를 만들 차례예요.'}</span>
+        </div>
+      )}
+
       <div className="card">
         <h3>이름표</h3>
         <div className="grid">

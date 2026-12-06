@@ -7,6 +7,7 @@ import Partners from './pages/Partners.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Calendar from './pages/Calendar.jsx'
 import AirVI from './pages/AirVI.jsx'
+import Docs from './pages/Docs.jsx'
 import Staff from './pages/Staff.jsx'
 import Consults from './pages/Consults.jsx'
 import ConsultDetail from './pages/ConsultDetail.jsx'
@@ -72,7 +73,7 @@ export default function App() {
   if (!session) return <Login />
   if (me === null) return <div className="card">직원 등록이 필요합니다. 관리자에게 문의해 주세요.</div>
 
-  const [page, arg] = hash.split('/')
+  const [page, arg, arg2] = hash.split('/')
   const tabs = [
     ['todo', '✅', '오늘 할 일'],
     ['consults', '💬', '상담'],
@@ -84,7 +85,7 @@ export default function App() {
     ['airvi', '✈️', '항공 발권 VI'],
   ]
   if (me.role === 'admin') tabs.push(['staff', '👤', '직원'])
-  const current = page === 'booking' ? 'bookings' : page === 'consult' ? 'consults' : page
+  const current = page === 'booking' || page === 'doc' ? 'bookings' : page === 'consult' ? 'consults' : page
 
   return (
     <div className="layout">
@@ -112,6 +113,7 @@ export default function App() {
         {page === 'consult' && <ConsultDetail key={arg} id={arg === 'new' ? undefined : arg} me={me} />}
         {page === 'calendar' && <Calendar />}
         {page === 'airvi' && <AirVI />}
+        {page === 'doc' && <Docs key={arg + arg2} id={arg} kind={arg2 || 'contract'} />}
         {page === 'partners' && <Partners />}
         {page === 'monthly' && <Dashboard />}
         {page === 'staff' && me.role === 'admin' && <Staff />}
