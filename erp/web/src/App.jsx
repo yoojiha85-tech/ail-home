@@ -6,6 +6,8 @@ import BookingDetail from './pages/BookingDetail.jsx'
 import Partners from './pages/Partners.jsx'
 import Monthly from './pages/Monthly.jsx'
 import Staff from './pages/Staff.jsx'
+import Consults from './pages/Consults.jsx'
+import ConsultDetail from './pages/ConsultDetail.jsx'
 
 // 주소 뒤 #todo, #bookings, #booking/<id>, #new, #partners, #monthly, #staff 로 화면 이동
 const useHash = () => {
@@ -71,13 +73,14 @@ export default function App() {
   const [page, arg] = hash.split('/')
   const tabs = [
     ['todo', '✅', '오늘 할 일'],
+    ['consults', '💬', '상담'],
     ['bookings', '📋', '예약 목록'],
     ['new', '➕', '예약 등록'],
     ['partners', '🤝', '거래처'],
     ['monthly', '📊', '월별 현황'],
   ]
   if (me.role === 'admin') tabs.push(['staff', '👤', '직원'])
-  const current = page === 'booking' ? 'bookings' : page
+  const current = page === 'booking' ? 'bookings' : page === 'consult' ? 'consults' : page
 
   return (
     <div className="layout">
@@ -101,6 +104,8 @@ export default function App() {
         {page === 'bookings' && <Bookings />}
         {page === 'new' && <BookingDetail key="new" me={me} />}
         {page === 'booking' && <BookingDetail key={arg} id={arg} me={me} />}
+        {page === 'consults' && <Consults />}
+        {page === 'consult' && <ConsultDetail key={arg} id={arg === 'new' ? undefined : arg} me={me} />}
         {page === 'partners' && <Partners />}
         {page === 'monthly' && <Monthly />}
         {page === 'staff' && me.role === 'admin' && <Staff />}

@@ -57,3 +57,22 @@ button { cursor: pointer; } button.primary { background: var(--brand); color: #f
 
 /* 예시 글씨는 연하게: 진짜 값과 헷갈리지 않게 */
 input::placeholder, textarea::placeholder { color: #b8bcc4; font-style: italic; opacity: 1; }
+
+/* 상담 */
+textarea { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; width: 100%; box-sizing: border-box; resize: vertical; }
+a.btn { display: inline-block; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); background: #fff; }
+a.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.tag { display: inline-block; padding: 1px 8px; margin-right: 4px; border-radius: 10px; font-size: 12px; background: #eef0f3; color: var(--ink); }
+.tag.s-상담중 { background: #e6f0ff; color: #1d4ed8; }
+.tag.s-예약됨 { background: #e3f5e9; color: #15803d; }
+.tag.s-보류 { background: #fff4e0; color: #b45309; }
+.tag.s-취소 { background: #f1f1f1; color: #888; text-decoration: line-through; }
+.card.note { background: #fbf6ef; border-color: #ecd9bf; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card h3 + .grid, .card .grid + h3 { margin-top: 4px; }
+.card h3 { margin-top: 8px; }
+.flags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; font-size: 13px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 16px; cursor: pointer; }
+.chip input { display: none; }
+.chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.consent { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+.consent input { width: 18px; height: 18px; }
