@@ -42,6 +42,7 @@ export default function App() {
   const [session, setSession] = useState(undefined)
   const [me, setMe] = useState(null)
   const hash = useHash()
+  const [todoCount, setTodoCount] = useState(0)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -54,25 +55,47 @@ export default function App() {
     supabase.from('staff').select('*').eq('id', session.user.id).maybeSingle().then(({ data }) => setMe(data))
   }, [session])
 
+  // 오늘까지 해야 하는데 아직 안 한 일 개수 (메뉴 옆 숫자)
+  useEffect(() => {
+    if (!me) return
+    const today = new Date().toISOString().slice(0, 10)
+    supabase.from('todo_list').select('id', { count: 'exact', head: true })
+      .is('done_at', null).lte('due_on', today)
+      .then(({ count }) => setTodoCount(count || 0))
+  }, [me, hash])
+
   if (session === undefined) return null
   if (!session) return <Login />
   if (me === null) return <div className="card">직원 등록이 필요합니다. 관리자에게 문의해 주세요.</div>
 
   const [page, arg] = hash.split('/')
-  const tabs = [['todo', '오늘 할 일'], ['bookings', '예약 목록'], ['new', '+ 예약 등록'], ['partners', '거래처'], ['monthly', '월별 현황']]
-  if (me.role === 'admin') tabs.push(['staff', '직원'])
+  const tabs = [
+    ['todo', '✅', '오늘 할 일'],
+    ['bookings', '📋', '예약 목록'],
+    ['new', '➕', '예약 등록'],
+    ['partners', '🤝', '거래처'],
+    ['monthly', '📊', '월별 현황'],
+  ]
+  if (me.role === 'admin') tabs.push(['staff', '👤', '직원'])
+  const current = page === 'booking' ? 'bookings' : page
 
   return (
-    <>
-      <nav>
-        <b>아일항공</b>
-        {tabs.map(([k, label]) => (
-          <a key={k} href={`#${k}`} className={page === k ? 'on' : ''}>{label}</a>
-        ))}
-        <span className="spacer" />
-        <span className="muted">{me.name}</span>
-        <button onClick={() => supabase.auth.signOut()}>로그아웃</button>
-      </nav>
+    <div className="layout">
+      <aside className="side">
+        <div className="brand">아일항공<small>예약관리</small></div>
+        <div className="menu">
+          {tabs.map(([k, icon, label]) => (
+            <a key={k} href={`#${k}`} className={current === k ? 'on' : ''}>
+              <span className="ico">{icon}</span>{label}
+              {k === 'todo' && todoCount > 0 && <span className="badge">{todoCount}</span>}
+            </a>
+          ))}
+        </div>
+        <div className="me">
+          <span>{me.name}<small>{me.role === 'admin' ? '관리자' : '직원'}</small></span>
+          <button onClick={() => supabase.auth.signOut()}>로그아웃</button>
+        </div>
+      </aside>
       <main>
         {page === 'todo' && <Todo me={me} />}
         {page === 'bookings' && <Bookings />}
@@ -82,6 +105,6 @@ export default function App() {
         {page === 'monthly' && <Monthly />}
         {page === 'staff' && me.role === 'admin' && <Staff />}
       </main>
-    </>
+    </div>
   )
 }
