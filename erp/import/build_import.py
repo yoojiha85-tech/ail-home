@@ -239,7 +239,7 @@ for key, rows in groups.items():
         title = f"{r0['t']} ({len(rows)}명)"
 
     B(f"-- {code}")
-    B("with b as (insert into bookings (product,status,title,region,partner_id,staff_id,manager_name,booked_on,contracted_on,"
+    B("with b as (insert into bookings (product,status,title,region,route,partner_id,staff_id,manager_name,booked_on,contracted_on,"
       "depart_on,return_on,nights,cancel_deadline,pax,price_per_person,extra_amount,fx_adjustment,total_price,memo,source_sheet,source_row) values ("
       f"{q(pt)},{q(status)},{q(title)},{q(region)},{q((r0.get('ch') or '').strip() or None if pt == 'honeymoon' else None)},"
       + (f"(select id from partners where name={q(pkey[0])} and kind={q(pkey[1])})" if pkey else 'null') + ","
