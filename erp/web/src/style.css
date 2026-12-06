@@ -32,3 +32,6 @@ button { cursor: pointer; } button.primary { background: var(--brand); color: #f
 .login { max-width: 360px; margin: 15vh auto; display: flex; flex-direction: column; gap: 10px; }
 .login h1 { font-size: 18px; text-align: center; }
 @media (max-width: 640px) { .field.wide { grid-column: span 1; } main { padding: 8px; } }
+
+/* 예시 글씨는 연하게: 진짜 값과 헷갈리지 않게 */
+input::placeholder, textarea::placeholder { color: #b8bcc4; font-style: italic; opacity: 1; }

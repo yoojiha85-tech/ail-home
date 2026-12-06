@@ -113,7 +113,7 @@ export default function BookingDetail({ id, me }) {
               {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <Field label="상품명" wide><input value={b.title} onChange={set('title')} placeholder="발리 (물리아-오션풀빌라)" /></Field>
+          <Field label="상품명" wide><input value={b.title} onChange={set('title')} placeholder="예: 발리 풀빌라 5박7일" /></Field>
           <Field label="여행지역"><input value={b.region} onChange={set('region')} /></Field>
           {p === 'honeymoon' && <Field label="경로"><input value={b.route} onChange={set('route')} /></Field>}
           <Field label="협력사·랜드사">
@@ -132,7 +132,7 @@ export default function BookingDetail({ id, me }) {
           <Field label="계약일"><input type="date" value={b.contracted_on} onChange={set('contracted_on')} /></Field>
           <Field label="출발일"><input type="date" value={b.depart_on} onChange={set('depart_on')} /></Field>
           <Field label="도착일"><input type="date" value={b.return_on} onChange={set('return_on')} /></Field>
-          <Field label={`박수 (${b.days ? `${b.days}일` : '일수 자동'})`}><input type="number" value={b.nights} onChange={set('nights')} placeholder="5" /></Field>
+          <Field label={`박수 (${b.days ? `${b.days}일` : '일수 자동'})`}><input type="number" value={b.nights} onChange={set('nights')} placeholder="숫자만" /></Field>
           <Field label="취소마감"><input type="date" value={b.cancel_deadline} onChange={set('cancel_deadline')} /></Field>
           <Field label="인원"><input type="number" value={b.pax} onChange={set('pax')} /></Field>
           <Field label="1인 금액"><input type="number" value={b.price_per_person} onChange={set('price_per_person')} /></Field>
@@ -144,7 +144,7 @@ export default function BookingDetail({ id, me }) {
 
         {p === 'honeymoon' && (<><h3>허니문 상세</h3><div className="grid">
           <Field label="리조트·객실" wide><input value={detail.resort_room || ''} onChange={setD('resort_room')} /></Field>
-          <Field label="사은품"><input value={detail.gift || ''} onChange={setD('gift')} placeholder="선택 1" /></Field>
+          <Field label="사은품"><input value={detail.gift || ''} onChange={setD('gift')} placeholder="예: 앨범" /></Field>
           <Field label="설명회 일시"><input type="datetime-local" value={(detail.briefing_at || '').slice(0, 16)} onChange={setD('briefing_at')} /></Field>
           <Field label="보험 가입"><input type="checkbox" checked={!!detail.insurance_done} onChange={setD('insurance_done')} /></Field>
         </div></>)}

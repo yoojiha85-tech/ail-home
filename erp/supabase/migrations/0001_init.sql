@@ -365,7 +365,11 @@ select
   --   순이익 = 1인 커미션 합계 (부가세 10%는 따로 표시만)
   case
     when b.product = 'package' then coalesce(cm.commission, 0)
-    else coalesce(pi.paid, 0) - coalesce(ex.spent, 0)
+    -- 그 외: 시트와 같이 판매가 - 지출 (취소 건은 받은 돈 - 쓴 돈)
+    when b.status = 'cancelled' then coalesce(pi.paid, 0) - coalesce(ex.spent, 0)
+    else coalesce(b.total_price,
+                  coalesce(b.price_per_person, 0) * b.pax + b.extra_amount + b.fx_adjustment)
+         - coalesce(ex.spent, 0)
   end                                      as profit,
   case when b.product = 'package' then round(coalesce(cm.commission, 0) * 0.1) end as commission_vat
 from bookings b
