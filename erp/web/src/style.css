@@ -171,3 +171,17 @@ button.outline.on { background: #1f3a5f; color: #fff; }
   .cal-item b, .cal-item small { white-space: normal; }
 }
 @media print { .cal-head select, .cal-head button, .chk { display: none; } }
+
+/* 항공 발권 VI */
+.field-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.vi-card { padding: 0; }
+.vi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.vi-month { padding: 14px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.vi-month:nth-child(6n) { border-right: 0; }
+.vi-month h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; }
+.vi-month h3 small { font-size: 11px; color: var(--muted); font-weight: 500; }
+.vi-month input { width: 100%; text-align: right; }
+.vi-foot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 14px 16px; background: #f5f8fc; }
+.vi-card > p { padding: 0 16px 12px; margin: 0; }
+@media (max-width: 1100px) { .vi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vi-month:nth-child(6n) { border-right: 1px solid var(--line); } .vi-month:nth-child(3n) { border-right: 0; } }
+@media (max-width: 640px) { .vi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vi-month:nth-child(3n) { border-right: 1px solid var(--line); } .vi-month:nth-child(2n) { border-right: 0; } }
