@@ -69,7 +69,7 @@ export default function Bookings() {
           <tbody>
             {shown.map((r) => (
               <tr key={r.id} onClick={() => (location.hash = `booking/${r.id}`)} className="click">
-                <td>{r.booking_code}</td><td>{PRODUCT[r.product]}</td><td>{STATUS[r.status]}</td><td>{r.title}</td>
+                <td>{r.booking_code}</td><td>{PRODUCT[r.product]}</td><td>{STATUS[r.status]}</td><td className="title-cut" title={r.title}>{r.title}</td>
                 <td>{md(r.depart_on)}~{md(r.return_on)}</td><td>{r.staff_name}</td><td>{r.pax}</td>
                 <td className="num">{won(r.sale_total)}</td>
                 <td className={`num ${r.receivable > 0 ? 'error' : ''}`}>{won(r.receivable)}</td>
