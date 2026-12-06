@@ -241,7 +241,7 @@ for key, rows in groups.items():
     B(f"-- {code}")
     B("with b as (insert into bookings (product,status,title,region,partner_id,staff_id,manager_name,booked_on,contracted_on,"
       "depart_on,return_on,nights,cancel_deadline,pax,price_per_person,extra_amount,fx_adjustment,total_price,memo,source_sheet,source_row) values ("
-      f"{q(pt)},{q(status)},{q(title)},{q(region)},"
+      f"{q(pt)},{q(status)},{q(title)},{q(region)},{q((r0.get('ch') or '').strip() or None if pt == 'honeymoon' else None)},"
       + (f"(select id from partners where name={q(pkey[0])} and kind={q(pkey[1])})" if pkey else 'null') + ","
       f"(select id from staff where name={q(r0.get('m'))} limit 1),{q(r0.get('m'))},{q(cd)},{q(cd)},"
       f"{q(r0['dd'])},{q(r0.get('rd'))},{q(nights)},{q(r0.get('fc'))},{pax},{q(r0.get('pp') or None)},"
