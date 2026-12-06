@@ -118,13 +118,13 @@ export default function BookingDetail({ id, me }) {
           {p === 'honeymoon' && <Field label="경로"><input value={b.route} onChange={set('route')} /></Field>}
           <Field label="협력사·랜드사">
             <select value={b.partner_id} onChange={set('partner_id')}>
-              <option value="">-</option>
+              <option value="">{b.manager_name ? `${b.manager_name} (계정 없음)` : '-'}</option>
               {partners.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </Field>
           <Field label="담당자">
             <select value={b.staff_id} onChange={set('staff_id')}>
-              <option value="">-</option>
+              <option value="">{b.manager_name ? `${b.manager_name} (계정 없음)` : '-'}</option>
               {staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </Field>
