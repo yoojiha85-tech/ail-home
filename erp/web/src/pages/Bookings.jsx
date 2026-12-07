@@ -1,5 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase, PRODUCT, STATUS, won, md } from '../lib.js'
+
+// 시즌(허니문 실무 기준, 출발월로 나눔). 겨울은 해를 넘기므로 12월이 속한 해로 묶음
+const SEASONS = [
+  { k: 'w', name: '겨울 비수기', months: '12~3월', tag: '비수기' },
+  { k: 'sp', name: '봄 웨딩시즌', months: '4~6월', tag: '성수기' },
+  { k: 'su', name: '여름 휴가철', months: '7~8월', tag: '항공 성수기' },
+  { k: 'fa', name: '가을 웨딩시즌', months: '9~11월', tag: '성수기' },
+]
+const seasonOf = (d) => {
+  const y = +d.slice(0, 4), m = +d.slice(5, 7)
+  if (m === 12) return [y, 0]
+  if (m <= 3) return [y - 1, 0]
+  return [y, m <= 6 ? 1 : m <= 8 ? 2 : 3]
+}
+const groupKey = (view, d) => {
+  if (!d) return ['zz', '출발일 없음', '']
+  if (view === 'year') return [d.slice(0, 4), `${d.slice(0, 4)}년`, '']
+  if (view === 'month') return [d.slice(0, 7), `${d.slice(0, 4)}년 ${+d.slice(5, 7)}월`, '']
+  const [y, i] = seasonOf(d), s = SEASONS[i]
+  return [`${y}-${i}`, `${i === 0 ? `${y}~${String(y + 1).slice(2)}` : y}년 ${s.name}`, `${s.months} · ${s.tag}`]
+}
+const today = new Date().toISOString().slice(0, 10)
+const VIEWS = [['month', '월별'], ['season', '시즌별'], ['year', '년도별'], ['list', '그냥 목록']]
 
 // 2. 예약 목록: 골라 보기, 찾기, 엑셀(CSV) 내려받기
 export default function Bookings() {
@@ -8,18 +31,25 @@ export default function Bookings() {
   const [status, setStatus] = useState('')
   const [month, setMonth] = useState('')
   const [q, setQ] = useState('')
+  const [view, setView] = useState(localStorage.getItem('bk-view') || 'month')
+  const [year, setYear] = useState('')
+  const [newest, setNewest] = useState(localStorage.getItem('bk-newest') !== '0')
+  const [open, setOpen] = useState({})
+  useEffect(() => { localStorage.setItem('bk-view', view); setOpen({}) }, [view])
+  useEffect(() => { localStorage.setItem('bk-newest', newest ? '1' : '0') }, [newest])
 
   useEffect(() => {
     let query = supabase.from('booking_summary').select('*').order('depart_on', { ascending: true })
     if (product) query = query.eq('product', product)
     if (status) query = query.eq('status', status)
+    if (year && !month) query = query.gte('depart_on', `${year}-01-01`).lte('depart_on', `${year}-12-31`)
     if (month) {
       const [y, m] = month.split('-').map(Number)
       const end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)
       query = query.gte('depart_on', `${month}-01`).lte('depart_on', end)
     }
     query.then(({ data }) => setRows(data || []))
-  }, [product, status, month])
+  }, [product, status, month, year])
 
   // 이름·전화·예약번호·상품명으로 찾기 (명단까지)
   const [hits, setHits] = useState(null)
@@ -36,6 +66,35 @@ export default function Bookings() {
 
   const shown = rows.filter((r) => !q.trim() || hits?.has(r.id)
     || r.booking_code?.includes(q.trim()) || r.title?.includes(q.trim()))
+
+  // 묶음 만들기: 묶음 안은 출발일 순, 묶음 순서는 오래된 먼저/최근 먼저
+  const groups = useMemo(() => {
+    if (view === 'list') return null
+    const m = new Map()
+    for (const r of shown) {
+      const [k, label, sub] = groupKey(view, r.depart_on)
+      if (!m.has(k)) m.set(k, { k, label, sub, rows: [], last: r.depart_on || '' })
+      const g = m.get(k); g.rows.push(r); if ((r.depart_on || '') > g.last) g.last = r.depart_on || ''
+    }
+    const list = [...m.values()].sort((a, b) => a.k.localeCompare(b.k))
+    return newest ? list.reverse() : list
+  }, [shown, view, newest])
+  // 처음엔 지금·앞으로 출발하는 묶음만 펼침 (지난 묶음은 접어 둠)
+  const isOpen = (g) => open[g.k] ?? (g.last >= today.slice(0, view === 'year' ? 4 : 7) || g.k === 'zz' || groups.length <= 3)
+  const toggle = (g) => setOpen((o) => ({ ...o, [g.k]: !isOpen(g) }))
+  const setAll = (v) => setOpen(Object.fromEntries((groups || []).map((g) => [g.k, v])))
+  const sum = (l, k) => l.reduce((a, r) => a + Number(r[k] || 0), 0)
+  const yearsList = Array.from({ length: new Date().getFullYear() - 2023 + 2 }, (_, i) => 2023 + i).reverse()
+
+  const Line = ({ r }) => (
+    <tr onClick={() => (location.hash = `booking/${r.id}`)} className={`click ${r.status === 'cancelled' ? 'dim' : ''}`}>
+      <td>{r.booking_code}</td><td>{PRODUCT[r.product]}</td><td>{STATUS[r.status]}</td><td className="title-cut" title={r.title}>{r.title}</td>
+      <td>{md(r.depart_on)}~{md(r.return_on)}</td><td>{r.staff_name}</td><td>{r.pax}</td>
+      <td className="num">{won(r.sale_total)}</td>
+      <td className={`num ${r.receivable > 0 ? 'error' : ''}`}>{won(r.receivable)}</td>
+      <td className="num">{won(r.profit)}</td>
+    </tr>
+  )
 
   const csv = () => {
     const head = ['예약번호', '상품', '상태', '상품명', '출발', '도착', '담당', '인원', '판매가', '입금', '지출', '미수금', '순이익']
@@ -58,27 +117,53 @@ export default function Bookings() {
           <option value="">전체 상태</option>
           {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
+        <select value={year} onChange={(e) => { setYear(e.target.value); setMonth('') }}>
+          <option value="">전체 년도</option>
+          {yearsList.map((y) => <option key={y} value={y}>{y}년</option>)}
+        </select>
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         <input placeholder="이름·전화·예약번호 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="spacer" />
         <button onClick={csv}>엑셀로 받기</button>
       </div>
+      <div className="row view-bar">
+        <span className="muted">보기</span>
+        <div className="seg">
+          {VIEWS.map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}
+        </div>
+        {view !== 'list' && <>
+          <div className="seg">
+            <button className={!newest ? 'on' : ''} onClick={() => setNewest(false)}>오래된 먼저</button>
+            <button className={newest ? 'on' : ''} onClick={() => setNewest(true)}>최근 먼저</button>
+          </div>
+          <button onClick={() => setAll(true)}>모두 펼치기</button>
+          <button onClick={() => setAll(false)}>모두 접기</button>
+        </>}
+        {view === 'season' && <span className="muted small">겨울 12~3월 비수기 · 봄 4~6월 성수기 · 여름 7~8월 휴가철 · 가을 9~11월 성수기</span>}
+      </div>
       <div className="card">
         <table>
           <thead><tr><th>예약번호</th><th>상품</th><th>상태</th><th>상품명</th><th>출발~도착</th><th>담당</th><th>인원</th><th className="num">판매가</th><th className="num">미수금</th><th className="num">순이익</th></tr></thead>
-          <tbody>
-            {shown.map((r) => (
-              <tr key={r.id} onClick={() => (location.hash = `booking/${r.id}`)} className="click">
-                <td>{r.booking_code}</td><td>{PRODUCT[r.product]}</td><td>{STATUS[r.status]}</td><td className="title-cut" title={r.title}>{r.title}</td>
-                <td>{md(r.depart_on)}~{md(r.return_on)}</td><td>{r.staff_name}</td><td>{r.pax}</td>
-                <td className="num">{won(r.sale_total)}</td>
-                <td className={`num ${r.receivable > 0 ? 'error' : ''}`}>{won(r.receivable)}</td>
-                <td className="num">{won(r.profit)}</td>
-              </tr>
-            ))}
-          </tbody>
+          {!groups && <tbody>{shown.map((r) => <Line key={r.id} r={r} />)}</tbody>}
+          {groups && groups.map((g) => {
+            const live = g.rows.filter((r) => r.status !== 'cancelled'), o = isOpen(g)
+            return (
+              <tbody key={g.k} className="grp">
+                <tr className="grp-head" onClick={() => toggle(g)}>
+                  <td colSpan={4}><span className="caret">{o ? '▾' : '▸'}</span> <b>{g.label}</b> {g.sub && <small className="muted">{g.sub}</small>}
+                    <small className="cnt">{live.length}건{g.rows.length > live.length ? ` (+취소 ${g.rows.length - live.length})` : ''}</small></td>
+                  <td colSpan={2} className="muted small">{Object.entries(PRODUCT).map(([k, v]) => { const c = live.filter((r) => r.product === k).length; return c ? `${v} ${c}` : null }).filter(Boolean).join(' · ')}</td>
+                  <td>{sum(live, 'pax')}</td>
+                  <td className="num">{won(sum(live, 'sale_total'))}</td>
+                  <td className={`num ${sum(live, 'receivable') > 0 ? 'error' : ''}`}>{won(sum(live, 'receivable'))}</td>
+                  <td className="num">{won(sum(g.rows, 'profit'))}</td>
+                </tr>
+                {o && g.rows.map((r) => <Line key={r.id} r={r} />)}
+              </tbody>
+            )
+          })}
         </table>
-        <p className="muted">{shown.length}건</p>
+        <p className="muted">{shown.length}건{groups ? ` · ${groups.length}묶음 · 묶음 줄을 누르면 접고 펼쳐요 (합계는 취소 제외, 순이익은 취소 수수료 포함)` : ''}</p>
       </div>
     </section>
   )

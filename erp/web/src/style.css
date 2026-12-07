@@ -284,3 +284,16 @@ textarea.doc-in { display: block; resize: vertical; line-height: 1.5; border: 1p
 .settle .table-wrap { overflow-x: auto; }
 .settle-table th, .settle-table td { padding: 7px 6px; }
 .settle-table { font-size: 12px; }
+
+/* 예약 목록 묶어 보기 */
+.view-bar { margin-top: -4px; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line, #ddd); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: #fff; padding: 6px 12px; }
+.seg button + button { border-left: 1px solid var(--line, #ddd); }
+.seg button.on { background: var(--brand, #b8650f); color: #fff; }
+tbody.grp tr.grp-head td { background: #f4f1ea; cursor: pointer; border-top: 2px solid #e2dccd; white-space: nowrap; }
+tbody.grp tr.grp-head:hover td { background: #ece6d8; }
+tr.grp-head .caret { display: inline-block; width: 14px; color: var(--muted); }
+tr.grp-head .cnt { margin-left: 8px; background: #fff; border-radius: 10px; padding: 1px 8px; font-weight: 600; }
+tr.dim td { color: #aaa; }
+.small { font-size: 12px; }
