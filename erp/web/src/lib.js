@@ -26,3 +26,6 @@ export const dday = (d) => {
 }
 // 빈 문자열은 DB에 null로
 export const clean = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v === '' ? null : v]))
+
+// 저장 안 한 내용이 있을 때 다른 화면으로 가기 전에 물어보기 (상담 화면 등에서 켬)
+export const leaveGuard = { dirty: false, message: '저장하지 않은 내용이 있어요. 저장하지 않고 나갈까요?' }

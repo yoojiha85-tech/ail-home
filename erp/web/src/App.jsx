@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './lib.js'
+import { supabase, leaveGuard } from './lib.js'
 import Todo from './pages/Todo.jsx'
 import Bookings from './pages/Bookings.jsx'
 import BookingDetail from './pages/BookingDetail.jsx'
@@ -17,7 +17,17 @@ import ConsultDetail from './pages/ConsultDetail.jsx'
 const useHash = () => {
   const [hash, setHash] = useState(location.hash.slice(1) || 'todo')
   useEffect(() => {
-    const on = () => setHash(location.hash.slice(1) || 'todo')
+    let prev = location.hash
+    const on = () => {
+      // 저장 안 한 내용이 있으면 한 번 물어보고, '취소'면 원래 화면에 머무름
+      if (leaveGuard.dirty && location.hash !== prev && !confirm(leaveGuard.message)) {
+        history.pushState(null, '', prev || '#')
+        return
+      }
+      leaveGuard.dirty = false
+      prev = location.hash
+      setHash(location.hash.slice(1) || 'todo')
+    }
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
   }, [])

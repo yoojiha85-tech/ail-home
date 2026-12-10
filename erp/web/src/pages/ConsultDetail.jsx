@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { supabase, clean } from '../lib.js'
+import { useEffect, useRef, useState } from 'react'
+import { supabase, clean, leaveGuard } from '../lib.js'
 import { FLAGS, CHANNEL, consultState } from './Consults.jsx'
 
 // 상담 적기 / 상담 보기 — 예전 상담일지와 같은 칸 + "예약으로 넘기기"
@@ -19,36 +19,64 @@ export default function ConsultDetail({ id, me }) {
   const [staff, setStaff] = useState([])
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [dirty, setDirtyState] = useState(false)
+  const loadedAt = useRef(null) // 불러올 때의 '마지막 수정 시각' — 그 사이 다른 분이 고쳤는지 확인용
+  const setDirty = (v) => { leaveGuard.dirty = v; setDirtyState(v) }
+
+  // 브라우저 창을 닫거나 새로고침할 때도 저장 안 한 내용이 있으면 물어보기
+  useEffect(() => {
+    const warn = (e) => { if (leaveGuard.dirty) { e.preventDefault(); e.returnValue = '' } }
+    addEventListener('beforeunload', warn)
+    return () => { removeEventListener('beforeunload', warn); leaveGuard.dirty = false }
+  }, [])
+
+  const fill = (data) => {
+    loadedAt.current = data.updated_at
+    setC(Object.fromEntries(Object.entries({ ...EMPTY, ...data }).map(([k, v]) => [k, v ?? ''])))
+  }
 
   useEffect(() => {
     supabase.from('staff').select('id,name').eq('active', true).order('name').then(({ data }) => setStaff(data || []))
     if (!id) return
     supabase.from('consultations').select('*').eq('id', id).single().then(({ data }) => {
-      if (data) setC(Object.fromEntries(Object.entries({ ...EMPTY, ...data }).map(([k, v]) => [k, v ?? ''])))
+      if (data) fill(data)
     })
   }, [id])
 
-  const set = (k) => (e) => setC({ ...c, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
-  const toggle = (f) => setC({ ...c, flags: c.flags.includes(f) ? c.flags.filter((x) => x !== f) : [...c.flags, f] })
+  const set = (k) => (e) => { setDirty(true); setC({ ...c, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }) }
+  const toggle = (f) => { setDirty(true); setC({ ...c, flags: c.flags.includes(f) ? c.flags.filter((x) => x !== f) : [...c.flags, f] }) }
 
   const save = async () => {
     if (!c.groom_name && !c.bride_name && !c.customer_name) return setMsg('신랑이나 신부 이름은 꼭 넣어주세요.'), null
-    if (!c.privacy_consent) return setMsg('고객 개인정보 수집·이용 동의를 확인해 주세요.'), null
     setBusy(true)
     const { id: _id, consult_code, created_at, updated_at, created_by, converted_at, booking_id, deleted_at,
       privacy_consent_at, legacy_source, legacy_id, manager_name, ...rest } = c
     const row = clean(rest)
-    const res = id
-      ? await supabase.from('consultations').update(row).eq('id', id).select().single()
-      : await supabase.from('consultations').insert(row).select().single()
+    let res
+    if (id) {
+      // 불러온 뒤 다른 분이 먼저 저장했다면 덮어쓰지 않음
+      res = await supabase.from('consultations').update(row).eq('id', id).eq('updated_at', loadedAt.current).select()
+      if (!res.error && !res.data?.length) {
+        setBusy(false)
+        setMsg('')
+        alert('그 사이 다른 분이 이 상담을 먼저 고쳐 저장했어요.\n지금 저장하면 그분 내용이 지워질 수 있어 저장하지 않았어요.\n\n지금 적은 내용을 따로 복사해 두고, 화면을 새로고침(F5)해서 최신 내용을 본 뒤 다시 적어 주세요.')
+        return null
+      }
+      if (!res.error) res = { data: res.data[0] }
+    } else {
+      res = await supabase.from('consultations').insert(row).select().single()
+    }
     setBusy(false)
     if (res.error) return setMsg('저장하지 못했어요: ' + res.error.message), null
-    setMsg('저장했어요.')
+    setDirty(false)
+    fill(res.data)
+    setMsg(res.data.privacy_consent ? '저장했어요.' : '저장했어요. (개인정보 동의는 아직 확인 전)')
     if (!id) location.hash = `consult/${res.data.id}`
     return res.data
   }
 
   const convert = async () => {
+    if (!c.privacy_consent) return setMsg('예약으로 넘기려면 먼저 고객 개인정보 수집·이용 동의를 받고 체크해 주세요.')
     if (!confirmBox) return setConfirmBox(true)
     const saved = await save()
     if (!saved) return
@@ -61,7 +89,11 @@ export default function ConsultDetail({ id, me }) {
   const [confirmBox, setConfirmBox] = useState(false)
 
   const remove = async () => {
-    await supabase.from('consultations').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+    const who = [c.groom_name, c.bride_name].filter(Boolean).join(' · ') || c.customer_name || '이 상담'
+    if (!confirm(`${c.consult_code} ${who} 상담을 휴지통으로 옮길까요?\n목록에서 사라져요.`)) return
+    const { error } = await supabase.from('consultations').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+    if (error) return setMsg('휴지통으로 옮기지 못했어요: ' + error.message)
+    setDirty(false)
     location.hash = 'consults'
   }
 
@@ -72,6 +104,8 @@ export default function ConsultDetail({ id, me }) {
       <div className="row">
         <h2>{id ? `${c.consult_code} 상담` : '상담 적기'}</h2>
         {id && <span className={`tag s-${state}`}>{state}</span>}
+        {!c.privacy_consent && <span className="tag s-보류">동의 미확인</span>}
+        {dirty && <span className="tag">저장 안 됨</span>}
         <span className="spacer" />
         {msg && <span className="muted">{msg}</span>}
         <button className="primary" onClick={save} disabled={busy}>저장</button>
@@ -151,6 +185,7 @@ export default function ConsultDetail({ id, me }) {
         <label className="consent">
           <input type="checkbox" checked={!!c.privacy_consent} onChange={set('privacy_consent')} />
           고객에게 개인정보 수집·이용 동의를 받았어요
+          <span className="muted"> (첫 상담은 체크 없이도 저장돼요. 예약으로 넘길 때는 꼭 필요해요)</span>
         </label>
       </div>
     </section>

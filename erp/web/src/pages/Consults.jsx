@@ -62,6 +62,7 @@ export default function Consults() {
                 <td>
                   <span className={`tag s-${consultState(c)}`}>{consultState(c)}</span>
                   {c.flags?.filter((f) => f !== '취소' && f !== '보류').map((f) => <span key={f} className="tag">{f}</span>)}
+                  {!c.privacy_consent && <span className="tag s-보류">동의 미확인</span>}
                 </td>
               </tr>
             ))}
