@@ -1,5 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, PRODUCT, STATUS, won, md } from '../lib.js'
+import { useColWidths } from '../colwidth.jsx'
+
+// 목록 칸: 키, 제목, 기본 너비(px), 정렬
+const COLS = [
+  ['code', '예약번호', 120], ['cust', '고객명', 140], ['product', '상품', 80], ['status', '상태', 60],
+  ['title', '상품명', 300], ['dates', '출발~도착', 110], ['staff', '담당', 70], ['pax', '인원', 50],
+  ['sale', '판매가', 115, 'num'], ['recv', '미수금', 115, 'num'], ['profit', '순이익', 115, 'num'],
+]
+// 고객 이름 만들기: 허니문은 신랑·신부, 그 외는 대표자(첫 사람) + 외 N명
+const ROLE_ORDER = { groom: 0, bride: 1, lead: 2, leader: 3, member: 4 }
+const custName = (list) => {
+  if (!list?.length) return ''
+  const l = [...list].sort((a, b) => (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9) || a.sort_order - b.sort_order)
+  const nm = (t) => t.name_ko || t.name_en || ''
+  const couple = l.filter((t) => t.role === 'groom' || t.role === 'bride').map(nm).filter(Boolean)
+  if (couple.length) return couple.join('·') + (l.length > couple.length ? ` 외 ${l.length - couple.length}명` : '')
+  const named = l.map(nm).filter(Boolean)
+  return named.length ? named[0] + (l.length > 1 ? ` 외 ${l.length - 1}명` : '') : ''
+}
 
 // 시즌(허니문 실무 기준, 출발월로 나눔). 겨울은 해를 넘기므로 12월이 속한 해로 묶음
 const SEASONS = [
@@ -51,6 +70,27 @@ export default function Bookings() {
     query.then(({ data }) => setRows(data || []))
   }, [product, status, month, year])
 
+  // 고객 이름: 보이는 예약들의 명단을 100건씩 나눠 가져옴
+  const [names, setNames] = useState({})
+  useEffect(() => {
+    const ids = rows.map((r) => r.id).filter((id) => !(id in names))
+    if (!ids.length) return
+    let stop = false
+    ;(async () => {
+      const got = {}
+      for (let i = 0; i < ids.length; i += 100) {
+        const part = ids.slice(i, i + 100)
+        const { data } = await supabase.from('travelers').select('booking_id,role,name_ko,name_en,sort_order').in('booking_id', part)
+        const by = {}
+        for (const t of data || []) (by[t.booking_id] ||= []).push(t)
+        for (const id of part) got[id] = custName(by[id])
+      }
+      if (!stop) setNames((n) => ({ ...n, ...got }))
+    })()
+    return () => { stop = true }
+  }, [rows])
+  const cw = useColWidths('bk-colw', COLS)
+
   // 이름·전화·예약번호·상품명으로 찾기 (명단까지)
   const [hits, setHits] = useState(null)
   useEffect(() => {
@@ -88,7 +128,8 @@ export default function Bookings() {
 
   const Line = ({ r }) => (
     <tr onClick={() => (location.hash = `booking/${r.id}`)} className={`click ${r.status === 'cancelled' ? 'dim' : ''}`}>
-      <td>{r.booking_code}</td><td>{PRODUCT[r.product]}</td><td>{STATUS[r.status]}</td><td className="title-cut" title={r.title}>{r.title}</td>
+      <td>{r.booking_code}</td><td className="cust" title={names[r.id]}>{names[r.id]}</td>
+      <td>{PRODUCT[r.product]}</td><td>{STATUS[r.status]}</td><td title={r.title}>{r.title}</td>
       <td>{md(r.depart_on)}~{md(r.return_on)}</td><td>{r.staff_name}</td><td>{r.pax}</td>
       <td className="num">{won(r.sale_total)}</td>
       <td className={`num ${r.receivable > 0 ? 'error' : ''}`}>{won(r.receivable)}</td>
@@ -97,8 +138,8 @@ export default function Bookings() {
   )
 
   const csv = () => {
-    const head = ['예약번호', '상품', '상태', '상품명', '출발', '도착', '담당', '인원', '판매가', '입금', '지출', '미수금', '순이익']
-    const lines = shown.map((r) => [r.booking_code, PRODUCT[r.product], STATUS[r.status], r.title, r.depart_on, r.return_on,
+    const head = ['예약번호', '고객명', '상품', '상태', '상품명', '출발', '도착', '담당', '인원', '판매가', '입금', '지출', '미수금', '순이익']
+    const lines = shown.map((r) => [r.booking_code, names[r.id], PRODUCT[r.product], STATUS[r.status], r.title, r.depart_on, r.return_on,
       r.staff_name, r.pax, r.sale_total, r.paid_total, r.expense_total, r.receivable, r.profit]
       .map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(','))
     const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv' })
@@ -139,18 +180,23 @@ export default function Bookings() {
           <button onClick={() => setAll(true)}>모두 펼치기</button>
           <button onClick={() => setAll(false)}>모두 접기</button>
         </>}
+        <span className="spacer" />
+        <button onClick={cw.reset} disabled={!cw.changed} title="끌어서 바꾼 칸 너비를 처음 모양으로 되돌려요">칸 너비 원래대로</button>
         {view === 'season' && <span className="muted small">겨울 12~3월 비수기 · 봄 4~6월 성수기 · 여름 7~8월 휴가철 · 가을 9~11월 성수기</span>}
       </div>
       <div className="card">
-        <table>
-          <thead><tr><th>예약번호</th><th>상품</th><th>상태</th><th>상품명</th><th>출발~도착</th><th>담당</th><th>인원</th><th className="num">판매가</th><th className="num">미수금</th><th className="num">순이익</th></tr></thead>
+        <p className="muted small col-tip">칸 제목 사이의 경계선을 마우스로 끌면 칸을 넓히거나 줄일 수 있어요. 바꾼 너비는 이 컴퓨터에 기억돼요.</p>
+        <div className="tbl-scroll">
+        <table className="fit-cols" style={cw.tableStyle}>
+          {cw.colgroup}
+          {cw.head}
           {!groups && <tbody>{shown.map((r) => <Line key={r.id} r={r} />)}</tbody>}
           {groups && groups.map((g) => {
             const live = g.rows.filter((r) => r.status !== 'cancelled'), o = isOpen(g)
             return (
               <tbody key={g.k} className="grp">
                 <tr className="grp-head" onClick={() => toggle(g)}>
-                  <td colSpan={4}><span className="caret">{o ? '▾' : '▸'}</span> <b>{g.label}</b> {g.sub && <small className="muted">{g.sub}</small>}
+                  <td colSpan={5}><span className="caret">{o ? '▾' : '▸'}</span> <b>{g.label}</b> {g.sub && <small className="muted">{g.sub}</small>}
                     <small className="cnt">{live.length}건{g.rows.length > live.length ? ` (+취소 ${g.rows.length - live.length})` : ''}</small></td>
                   <td colSpan={2} className="muted small">{Object.entries(PRODUCT).map(([k, v]) => { const c = live.filter((r) => r.product === k).length; return c ? `${v} ${c}` : null }).filter(Boolean).join(' · ')}</td>
                   <td>{sum(live, 'pax')}</td>
@@ -163,6 +209,7 @@ export default function Bookings() {
             )
           })}
         </table>
+        </div>
         <p className="muted">{shown.length}건{groups ? ` · ${groups.length}묶음 · 묶음 줄을 누르면 접고 펼쳐요 (합계는 취소 제외, 순이익은 취소 수수료 포함)` : ''}</p>
       </div>
     </section>
