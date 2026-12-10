@@ -8,7 +8,7 @@ export const supabase = createClient(
 // 화면에 보이는 한글 이름 (DB 값 → 한글)
 export const PRODUCT = { honeymoon: '허니문', package: '해외패키지', air: '항공권', group: '단체', fit: 'FIT' }
 export const STATUS = { consulting: '상담', contracted: '계약', ticketed: '발권', departed: '출발', settled: '정산완료', cancelled: '취소' }
-export const PAY_KIND = { deposit: '계약금', interim: '중도금', balance: '잔금', extra: '추가금', refund: '환불' }
+export const PAY_KIND = { application: '신청금', deposit: '계약금', interim: '중도금', balance: '잔금', airfare: '항공요금', extra: '추가금', refund: '환불' }
 export const METHOD = { card: '카드', deposit: '입금', transfer: '송금', cash: '현금', other: '기타' }
 export const EXPENSE = {
   land: '랜드사', air: '항공', middle_air: '중간구간항공', insurance: '보험료', luggage: '여행가방',

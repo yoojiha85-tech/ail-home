@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { supabase, won } from '../lib.js'
+import { supabase, won, PAY_KIND } from '../lib.js'
 
 // 계약서 · 예약확인서 · 예약의뢰서
 // 예약 정보(이름·날짜·금액·항공)는 자동으로 채워지고, 서류에만 쓰는 칸(호텔·식사·약관 등)은 여기서 적어 저장.
@@ -89,7 +89,7 @@ export default function Docs({ id, kind = 'contract' }) {
     const { b, s, tr, fs, pi, hd, cs, contact } = src
     const g = tr.find((t) => t.role === 'groom') || tr[0] || {}
     const r = tr.find((t) => t.role === 'bride') || (tr[1] !== g ? tr[1] : null) || {}
-    const deposit = pi.filter((p) => p.kind === 'deposit').reduce((a, p) => a + num(p.amount), 0)
+    const deposit = pi.filter((p) => ['deposit', 'application'].includes(p.kind)).reduce((a, p) => a + num(p.amount), 0)
     const airlines = [...new Set(fs.map((f) => f.airline).filter(Boolean))].join(' + ')
     return {
       doc_date: b.contracted_on || today(),
@@ -111,7 +111,7 @@ export default function Docs({ id, kind = 'contract' }) {
       partner_name: s.partner_name || '', partner_contact: contact,
       pax: b.pax || tr.length,
       booking_code: b.booking_code || '',
-      payments: pi.map((p) => `${p.paid_on || ''}  ${({ deposit: '계약금', interim: '중도금', balance: '잔금', extra: '추가금', refund: '환불' })[p.kind] || ''}  ${won(p.amount)}`).join('\n'),
+      payments: pi.map((p) => `${p.paid_on || ''}  ${PAY_KIND[p.kind] || ''}  ${won(p.amount)}`).join('\n'),
       ...DEFAULTS,
     }
   }, [src])

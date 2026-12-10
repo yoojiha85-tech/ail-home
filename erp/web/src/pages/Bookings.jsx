@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, PRODUCT, STATUS, won, md } from '../lib.js'
 import { useColWidths } from '../colwidth.jsx'
+import { useRouteOptions } from '../routeopts.jsx'
 
 // 목록 칸: 키, 제목, 기본 너비(px), 정렬
 const COLS = [
-  ['code', '예약번호', 120], ['cust', '고객명', 140], ['product', '상품', 80], ['status', '상태', 60],
+  ['code', '예약번호', 120], ['cust', '고객명', 140], ['route', '경로', 90], ['product', '상품', 80], ['status', '상태', 60],
   ['title', '상품명', 300], ['dates', '출발~도착', 110], ['staff', '담당', 70], ['pax', '인원', 50],
   ['sale', '판매가', 115, 'num'], ['recv', '미수금', 115, 'num'], ['profit', '순이익', 115, 'num'],
 ]
@@ -50,6 +51,8 @@ export default function Bookings() {
   const [status, setStatus] = useState('')
   const [month, setMonth] = useState('')
   const [q, setQ] = useState('')
+  const [route, setRoute] = useState('')
+  const routeOpts = useRouteOptions()
   const [view, setView] = useState(localStorage.getItem('bk-view') || 'month')
   const [year, setYear] = useState('')
   const [newest, setNewest] = useState(localStorage.getItem('bk-newest') !== '0')
@@ -104,8 +107,11 @@ export default function Bookings() {
     return () => clearTimeout(t)
   }, [q])
 
-  const shown = rows.filter((r) => !q.trim() || hits?.has(r.id)
-    || r.booking_code?.includes(q.trim()) || r.title?.includes(q.trim()))
+  // 경로 골라 보기: 목록 이름 / 목록에 없는 경로(직접입력) / 비어 있음
+  const routeOk = (r) => !route || (route === '__other__' ? !!r.route && !routeOpts.includes(r.route)
+    : route === '__none__' ? !r.route : r.route === route)
+  const shown = rows.filter((r) => routeOk(r) && (!q.trim() || hits?.has(r.id)
+    || r.booking_code?.includes(q.trim()) || r.title?.includes(q.trim()) || r.route?.includes(q.trim())))
 
   // 묶음 만들기: 묶음 안은 출발일 순, 묶음 순서는 오래된 먼저/최근 먼저
   const groups = useMemo(() => {
@@ -128,7 +134,7 @@ export default function Bookings() {
 
   const Line = ({ r }) => (
     <tr onClick={() => (location.hash = `booking/${r.id}`)} className={`click ${r.status === 'cancelled' ? 'dim' : ''}`}>
-      <td>{r.booking_code}</td><td className="cust" title={names[r.id]}>{names[r.id]}</td>
+      <td>{r.booking_code}</td><td className="cust" title={names[r.id]}>{names[r.id]}</td><td title={r.route}>{r.route}</td>
       <td>{PRODUCT[r.product]}</td><td>{STATUS[r.status]}</td><td title={r.title}>{r.title}</td>
       <td>{md(r.depart_on)}~{md(r.return_on)}</td><td>{r.staff_name}</td><td>{r.pax}</td>
       <td className="num">{won(r.sale_total)}</td>
@@ -138,8 +144,8 @@ export default function Bookings() {
   )
 
   const csv = () => {
-    const head = ['예약번호', '고객명', '상품', '상태', '상품명', '출발', '도착', '담당', '인원', '판매가', '입금', '지출', '미수금', '순이익']
-    const lines = shown.map((r) => [r.booking_code, names[r.id], PRODUCT[r.product], STATUS[r.status], r.title, r.depart_on, r.return_on,
+    const head = ['예약번호', '고객명', '경로', '상품', '상태', '상품명', '출발', '도착', '담당', '인원', '판매가', '입금', '지출', '미수금', '순이익']
+    const lines = shown.map((r) => [r.booking_code, names[r.id], r.route, PRODUCT[r.product], STATUS[r.status], r.title, r.depart_on, r.return_on,
       r.staff_name, r.pax, r.sale_total, r.paid_total, r.expense_total, r.receivable, r.profit]
       .map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(','))
     const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv' })
@@ -161,6 +167,12 @@ export default function Bookings() {
         <select value={year} onChange={(e) => { setYear(e.target.value); setMonth('') }}>
           <option value="">전체 년도</option>
           {yearsList.map((y) => <option key={y} value={y}>{y}년</option>)}
+        </select>
+        <select value={route} style={{ width: 130 }} onChange={(e) => setRoute(e.target.value)} title="손님이 어디서 왔는지(웨딩홀·플래너 등)">
+          <option value="">전체 경로</option>
+          {routeOpts.map((o) => <option key={o} value={o}>{o}</option>)}
+          <option value="__other__">그 밖의 경로</option>
+          <option value="__none__">경로 비어 있음</option>
         </select>
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         <input placeholder="이름·전화·예약번호 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -196,7 +208,7 @@ export default function Bookings() {
             return (
               <tbody key={g.k} className="grp">
                 <tr className="grp-head" onClick={() => toggle(g)}>
-                  <td colSpan={5}><span className="caret">{o ? '▾' : '▸'}</span> <b>{g.label}</b> {g.sub && <small className="muted">{g.sub}</small>}
+                  <td colSpan={6}><span className="caret">{o ? '▾' : '▸'}</span> <b>{g.label}</b> {g.sub && <small className="muted">{g.sub}</small>}
                     <small className="cnt">{live.length}건{g.rows.length > live.length ? ` (+취소 ${g.rows.length - live.length})` : ''}</small></td>
                   <td colSpan={2} className="muted small">{Object.entries(PRODUCT).map(([k, v]) => { const c = live.filter((r) => r.product === k).length; return c ? `${v} ${c}` : null }).filter(Boolean).join(' · ')}</td>
                   <td>{sum(live, 'pax')}</td>

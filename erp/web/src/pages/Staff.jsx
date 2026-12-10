@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib.js'
+import RouteOptionsEditor from './RouteOptionsEditor.jsx'
 
 // 직원 관리 (관리자만)
 // 새 직원 추가 방법: Supabase 화면 > Authentication > Users 에서 이메일로 초대
@@ -32,6 +33,7 @@ export default function Staff() {
         </table>
         <p className="muted">새 직원은 Supabase 화면의 Authentication에서 이메일로 초대하면 자동으로 여기 추가됩니다.</p>
       </div>
+      <RouteOptionsEditor />
     </section>
   )
 }

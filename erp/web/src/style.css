@@ -314,3 +314,4 @@ table.fit-cols th { position: relative; user-select: none; }
 body.col-dragging { cursor: col-resize; user-select: none; }
 td.cust { font-weight: 500; }
 .col-tip { margin: 0 0 6px; }
+.route-pick { display: flex; flex-direction: column; gap: 4px; }

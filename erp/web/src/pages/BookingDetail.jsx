@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { RoutePicker } from '../routeopts.jsx'
 import { supabase, PRODUCT, STATUS, PAY_KIND, METHOD, EXPENSE, ROLE, won, md, clean } from '../lib.js'
 
 // 3+4. 예약 등록 / 예약 상세 — 이름표, 상품별 상세, 명단, 항공, 입금·지출, 할 일을 한 화면에
@@ -127,7 +128,7 @@ export default function BookingDetail({ id, me }) {
           </Field>
           <Field label="상품명" wide><input value={b.title} onChange={set('title')} placeholder="예: 발리 풀빌라 5박7일" /></Field>
           <Field label="여행지역"><input value={b.region} onChange={set('region')} /></Field>
-          {p === 'honeymoon' && <Field label="경로"><input value={b.route} onChange={set('route')} /></Field>}
+          {p === 'honeymoon' && <Field label="경로"><RoutePicker value={b.route} onChange={(v) => setB((x) => ({ ...x, route: v }))} /></Field>}
           <Field label="협력사·랜드사">
             <select value={b.partner_id} onChange={set('partner_id')}>
               <option value="">-</option>
