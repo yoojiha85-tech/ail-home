@@ -176,9 +176,9 @@ export default function BookingDetail({ id, me }) {
 
       {id && (<>
         <ListCard title="여행자 명단" rows={lists.travelers} table="travelers" onAdd={addRow} onEdit={editRow} onDel={delRow}
-          blank={{ role: p === 'honeymoon' ? 'groom' : 'member', name_ko: '', name_en: '', phone: '', pax_type: 'ADT', passport_checked: false, price: '', fuel_surcharge: '', sort_order: lists.travelers.length }}
+          blank={{ role: p === 'honeymoon' ? 'groom' : 'member', name_ko: '', name_en: '', phone: '', email: '', pax_type: 'ADT', passport_checked: false, price: '', fuel_surcharge: '', sort_order: lists.travelers.length }}
           cols={[
-            ['role', '구분', { options: ROLE }], ['name_ko', '이름'], ['name_en', '여권 영문'], ['phone', '연락처'],
+            ['role', '구분', { options: ROLE }], ['name_ko', '이름'], ['name_en', '여권 영문'], ['phone', '연락처'], ['email', '이메일', { email: true }],
             ['pax_type', 'ADT/CHD', { options: { ADT: 'ADT', CHD: 'CHD', INF: 'INF' } }], ['passport_checked', '여권확인', { check: true }],
             ...(p === 'package' ? [['price', '판매금액', { num: true }], ['fuel_surcharge', '유류할증료', { num: true }]] : []),
           ]} />
@@ -229,7 +229,7 @@ function ListCard({ title, rows, table, cols, blank, onAdd, onEdit, onDel }) {
       </select>
     )
     if (o.check) return <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
-    return <input type={o.date ? 'date' : o.num ? 'number' : 'text'} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+    return <input type={o.date ? 'date' : o.num ? 'number' : o.email ? 'email' : 'text'} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
   }
   const total = cols.some((c) => c[0] === 'amount') ? rows.reduce((s, r) => s + Number(r.amount || 0), 0) : null
   return (
