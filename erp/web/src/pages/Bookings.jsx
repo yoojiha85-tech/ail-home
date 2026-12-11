@@ -56,17 +56,34 @@ const dday = (r, t) => {
 }
 const VIEWS = [['month', '월별'], ['season', '시즌별'], ['year', '년도별'], ['list', '그냥 목록']]
 
+// 한 번 눌러 고르는 버튼 줄 (맨 앞 '전체' = 거르지 않음, 고른 버튼은 주황)
+function Pick({ label, value, set, items, title }) {
+  return (
+    <div className="pick" title={title}>
+      <span className="muted">{label}</span>
+      <div className="seg wrap">
+        <button className={!value ? 'on' : ''} onClick={() => set('')}>전체</button>
+        {items.map(([k, l]) => <button key={k} className={value === k ? 'on' : ''} onClick={() => set(value === k ? '' : k)}>{l}</button>)}
+      </div>
+    </div>
+  )
+}
+
 // 2. 예약 목록: 골라 보기, 찾기, 엑셀(CSV) 내려받기
 export default function Bookings() {
   const [rows, setRows] = useState([])
-  const [product, setProduct] = useState('')
-  const [status, setStatus] = useState('')
+  // 고른 거르기(상품·상태·년도·경로)는 이 컴퓨터에 기억해 두었다가 다음에 그대로 보여 줌
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('bk-filters')) || {} } catch { return {} } })()
+  const [product, setProduct] = useState(saved.product || '')
+  const [status, setStatus] = useState(saved.status || '')
   const [month, setMonth] = useState('')
   const [q, setQ] = useState('')
-  const [route, setRoute] = useState('')
+  const [route, setRoute] = useState(saved.route || '')
   const routeOpts = useRouteOptions()
   const [view, setView] = useState(localStorage.getItem('bk-view') || 'month')
-  const [year, setYear] = useState('')
+  const [year, setYear] = useState(saved.year || '')
+  useEffect(() => { localStorage.setItem('bk-filters', JSON.stringify({ product, status, year, route })) }, [product, status, year, route])
+  const filtered = product || status || year || route
   const [newest, setNewest] = useState(localStorage.getItem('bk-newest') !== '0')
   const [open, setOpen] = useState({})
   // 화면을 켜 둔 채 자정이 지나면 D-DAY가 하루 바뀌도록 1분마다 날짜 확인
@@ -172,28 +189,18 @@ export default function Bookings() {
     <section>
       <div className="row">
         <h2>예약 목록</h2>
-        <select value={product} onChange={(e) => setProduct(e.target.value)}>
-          <option value="">전체 상품</option>
-          {Object.entries(PRODUCT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">전체 상태</option>
-          {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select value={year} onChange={(e) => { setYear(e.target.value); setMonth('') }}>
-          <option value="">전체 년도</option>
-          {yearsList.map((y) => <option key={y} value={y}>{y}년</option>)}
-        </select>
-        <select value={route} style={{ width: 130 }} onChange={(e) => setRoute(e.target.value)} title="손님이 어디서 왔는지(웨딩홀·플래너 등)">
-          <option value="">전체 경로</option>
-          {routeOpts.map((o) => <option key={o} value={o}>{o}</option>)}
-          <option value="__other__">그 밖의 경로</option>
-          <option value="__none__">경로 비어 있음</option>
-        </select>
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        <input type="month" value={month} onChange={(e) => { setMonth(e.target.value); if (e.target.value) setYear('') }} title="한 달만 보기 (고르면 년도 거르기는 풀려요)" />
         <input placeholder="이름·전화·예약번호 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+        {(filtered || month) && <button className="clear-btn" onClick={() => { setProduct(''); setStatus(''); setYear(''); setRoute(''); setMonth('') }}>✕ 거르기 모두 풀기</button>}
         <span className="spacer" />
         <button onClick={csv}>엑셀로 받기</button>
+      </div>
+      <div className="filter-bar">
+        <Pick label="상품" value={product} set={setProduct} items={Object.entries(PRODUCT)} />
+        <Pick label="상태" value={status} set={setStatus} items={Object.entries(STATUS)} />
+        <Pick label="년도" value={year} set={(v) => { setYear(v); setMonth('') }} items={yearsList.map((y) => [String(y), `${y}`])} />
+        <Pick label="경로" value={route} set={setRoute} title="손님이 어디서 왔는지(웨딩홀·플래너 등)"
+          items={[...routeOpts.map((o) => [o, o]), ['__other__', '그 밖의 경로'], ['__none__', '비어 있음']]} />
       </div>
       <div className="row view-bar">
         <span className="muted">보기</span>

@@ -291,6 +291,18 @@ textarea.doc-in { display: block; resize: vertical; line-height: 1.5; border: 1p
 .seg button { border: 0; border-radius: 0; background: #fff; padding: 6px 12px; }
 .seg button + button { border-left: 1px solid var(--line, #ddd); }
 .seg button.on { background: var(--brand, #b8650f); color: #fff; }
+/* 예약 목록 거르기 버튼 줄 */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: -4px 0 10px; }
+.filter-bar .pick { display: flex; align-items: center; gap: 8px; }
+.filter-bar .pick > .muted { min-width: 28px; }
+.seg.wrap { flex-wrap: wrap; }
+.filter-bar .seg button { padding: 5px 11px; white-space: nowrap; }
+.clear-btn { color: #b3261e; border-color: #f0c4c0; background: #fff6f5; }
+@media (max-width: 760px) {
+  .filter-bar { gap: 8px; }
+  .filter-bar .pick { width: 100%; align-items: flex-start; }
+  .filter-bar .pick > .muted { padding-top: 6px; }
+}
 tbody.grp tr.grp-head td { background: #f4f1ea; cursor: pointer; border-top: 2px solid #e2dccd; white-space: nowrap; }
 tbody.grp tr.grp-head:hover td { background: #ece6d8; }
 tr.grp-head .caret { display: inline-block; width: 14px; color: var(--muted); }
