@@ -6,7 +6,7 @@ import { useRouteOptions } from '../routeopts.jsx'
 // 목록 칸: 키, 제목, 기본 너비(px), 정렬
 const COLS = [
   ['code', '예약번호', 120], ['cust', '고객명', 140], ['route', '경로', 90], ['product', '상품', 80], ['status', '상태', 60],
-  ['title', '상품명', 300], ['dates', '출발~도착', 110], ['staff', '담당', 70], ['pax', '인원', 50],
+  ['title', '상품명', 300], ['dday', 'D-DAY', 72, 'dd'], ['dates', '출발~도착', 110], ['staff', '담당', 70], ['pax', '인원', 50],
   ['sale', '판매가', 115, 'num'], ['recv', '미수금', 115, 'num'], ['profit', '순이익', 115, 'num'],
 ]
 // 고객 이름 만들기: 허니문은 신랑·신부, 그 외는 대표자(첫 사람) + 외 N명
@@ -41,7 +41,19 @@ const groupKey = (view, d) => {
   const [y, i] = seasonOf(d), s = SEASONS[i]
   return [`${y}-${i}`, `${i === 0 ? `${y}~${String(y + 1).slice(2)}` : y}년 ${s.name}`, `${s.months} · ${s.tag}`]
 }
-const today = new Date().toISOString().slice(0, 10)
+// 오늘 날짜는 한국시간 기준 (컴퓨터 시계가 다른 나라여도 같게)
+const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)
+const today = kstToday()
+// D-DAY: 출발 전 D-n / 출발 당일 D-DAY / 출발~도착 사이 여행중 / 도착 후·취소는 비움
+const dayNo = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5
+const dday = (r, t) => {
+  if (r.status === 'cancelled' || !r.depart_on) return null
+  const n = dayNo(r.depart_on) - dayNo(t)
+  if (n > 0) return { text: `D-${n}`, cls: n <= 7 ? 'dd-soon' : n <= 30 ? 'dd-near' : 'dd-far' }
+  if (n === 0) return { text: 'D-DAY', cls: 'dd-today' }
+  if (t <= (r.return_on || r.depart_on)) return { text: '여행중', cls: 'dd-trip' }
+  return null
+}
 const VIEWS = [['month', '월별'], ['season', '시즌별'], ['year', '년도별'], ['list', '그냥 목록']]
 
 // 2. 예약 목록: 골라 보기, 찾기, 엑셀(CSV) 내려받기
@@ -57,6 +69,9 @@ export default function Bookings() {
   const [year, setYear] = useState('')
   const [newest, setNewest] = useState(localStorage.getItem('bk-newest') !== '0')
   const [open, setOpen] = useState({})
+  // 화면을 켜 둔 채 자정이 지나면 D-DAY가 하루 바뀌도록 1분마다 날짜 확인
+  const [now, setNow] = useState(kstToday)
+  useEffect(() => { const t = setInterval(() => setNow(kstToday()), 60e3); return () => clearInterval(t) }, [])
   useEffect(() => { localStorage.setItem('bk-view', view); setOpen({}) }, [view])
   useEffect(() => { localStorage.setItem('bk-newest', newest ? '1' : '0') }, [newest])
 
@@ -132,16 +147,17 @@ export default function Bookings() {
   const sum = (l, k) => l.reduce((a, r) => a + Number(r[k] || 0), 0)
   const yearsList = Array.from({ length: new Date().getFullYear() - 2023 + 2 }, (_, i) => 2023 + i).reverse()
 
-  const Line = ({ r }) => (
+  const Line = ({ r }) => { const dd = dday(r, now); return (
     <tr onClick={() => (location.hash = `booking/${r.id}`)} className={`click ${r.status === 'cancelled' ? 'dim' : ''}`}>
       <td>{r.booking_code}</td><td className="cust" title={names[r.id]}>{names[r.id]}</td><td title={r.route}>{r.route}</td>
       <td>{PRODUCT[r.product]}</td><td>{STATUS[r.status]}</td><td title={r.title}>{r.title}</td>
+      <td className="dd">{dd && <span className={`dd-tag ${dd.cls}`}>{dd.text}</span>}</td>
       <td>{md(r.depart_on)}~{md(r.return_on)}</td><td>{r.staff_name}</td><td>{r.pax}</td>
       <td className="num">{won(r.sale_total)}</td>
       <td className={`num ${r.receivable > 0 ? 'error' : ''}`}>{won(r.receivable)}</td>
       <td className="num">{won(r.profit)}</td>
     </tr>
-  )
+  ) }
 
   const csv = () => {
     const head = ['예약번호', '고객명', '경로', '상품', '상태', '상품명', '출발', '도착', '담당', '인원', '판매가', '입금', '지출', '미수금', '순이익']
@@ -208,7 +224,7 @@ export default function Bookings() {
             return (
               <tbody key={g.k} className="grp">
                 <tr className="grp-head" onClick={() => toggle(g)}>
-                  <td colSpan={6}><span className="caret">{o ? '▾' : '▸'}</span> <b>{g.label}</b> {g.sub && <small className="muted">{g.sub}</small>}
+                  <td colSpan={7}><span className="caret">{o ? '▾' : '▸'}</span> <b>{g.label}</b> {g.sub && <small className="muted">{g.sub}</small>}
                     <small className="cnt">{live.length}건{g.rows.length > live.length ? ` (+취소 ${g.rows.length - live.length})` : ''}</small></td>
                   <td colSpan={2} className="muted small">{Object.entries(PRODUCT).map(([k, v]) => { const c = live.filter((r) => r.product === k).length; return c ? `${v} ${c}` : null }).filter(Boolean).join(' · ')}</td>
                   <td>{sum(live, 'pax')}</td>

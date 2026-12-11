@@ -315,3 +315,12 @@ body.col-dragging { cursor: col-resize; user-select: none; }
 td.cust { font-weight: 500; }
 .col-tip { margin: 0 0 6px; }
 .route-pick { display: flex; flex-direction: column; gap: 4px; }
+
+/* 예약목록 D-DAY 칸: 7일 이내·당일·여행중은 눈에 띄게, 먼 출발은 흐리게 */
+th.dd, td.dd { text-align: center; }
+.dd-tag { display: inline-block; min-width: 44px; padding: 1px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; text-align: center; }
+.dd-today { background: var(--red); color: #fff; }
+.dd-soon { background: #ffe3e3; color: var(--red); }
+.dd-trip { background: #e3f2fd; color: #1565c0; }
+.dd-near { color: var(--ink); }
+.dd-far { color: var(--muted); font-weight: 400; }
