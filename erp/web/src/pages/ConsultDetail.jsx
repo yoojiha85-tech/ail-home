@@ -52,7 +52,7 @@ export default function ConsultDetail({ id, me }) {
     setBusy(true)
     const { id: _id, consult_code, created_at, updated_at, created_by, converted_at, booking_id, deleted_at,
       privacy_consent_at, legacy_source, legacy_id, manager_name, ...rest } = c
-    const row = clean(rest)
+    const row = clean(rest, { consult_date: today(), channel: 'visit', privacy_consent: false })
     let res
     if (id) {
       // 불러온 뒤 다른 분이 먼저 저장했다면 덮어쓰지 않음

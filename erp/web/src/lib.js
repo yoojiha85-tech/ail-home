@@ -24,8 +24,22 @@ export const dday = (d) => {
   const diff = Math.round((new Date(d) - new Date(new Date().toDateString())) / 864e5)
   return diff === 0 ? 'D-DAY' : diff > 0 ? `D-${diff}` : `D+${-diff}`
 }
-// 빈 문자열은 DB에 null로
-export const clean = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v === '' ? null : v]))
+// 빈 문자열은 DB에 null로. 단, DB에서 '비우면 안 되는 칸'(defaults)은 비어 있으면 기본값으로 보냄
+export const clean = (obj, defaults = {}) => Object.fromEntries(Object.entries(obj).map(([k, v]) => {
+  const empty = v === '' || v == null
+  if (empty && k in defaults) return [k, defaults[k]]
+  return [k, v === '' ? null : v]
+}))
+// DB에서 not null(비우면 안 됨)인 숫자·선택 칸의 기본값 (0001_init.sql 기준)
+export const NOT_NULL = {
+  bookings: { pax: 1, extra_amount: 0, fx_adjustment: 0 },
+  group_details: { free_pax: 0, is_domestic: false },
+  honeymoon_details: { insurance_done: false },
+  package_details: { vat_included: true },
+  travelers: { pax_type: 'ADT', sort_order: 0, passport_checked: false },
+  flight_segments: { ticketed: false, reconfirmed: false },
+  payments_in: { cash_receipt: false },
+}
 
 // 저장 안 한 내용이 있을 때 다른 화면으로 가기 전에 물어보기 (상담 화면 등에서 켬)
 export const leaveGuard = { dirty: false, message: '저장하지 않은 내용이 있어요. 저장하지 않고 나갈까요?' }

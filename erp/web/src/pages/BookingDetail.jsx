@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RoutePicker } from '../routeopts.jsx'
-import { supabase, PRODUCT, STATUS, PAY_KIND, METHOD, EXPENSE, ROLE, won, md, clean } from '../lib.js'
+import { supabase, PRODUCT, STATUS, PAY_KIND, METHOD, EXPENSE, ROLE, won, md, clean, NOT_NULL } from '../lib.js'
 
 // 3+4. 예약 등록 / 예약 상세 — 이름표, 상품별 상세, 명단, 항공, 입금·지출, 할 일을 한 화면에
 
@@ -54,7 +54,7 @@ export default function BookingDetail({ id, me }) {
   const save = async () => {
     if (!b.title || !b.depart_on) return setMsg('상품명과 출발일은 꼭 넣어주세요.')
     const { id: _id, days, created_at, updated_at, booking_code, deleted_at, ...rest } = b
-    const row = clean(rest)
+    const row = clean(rest, NOT_NULL.bookings)
     const res = id
       ? await supabase.from('bookings').update(row).eq('id', id).select().single()
       : await supabase.from('bookings').insert({ ...row, created_by: me.id }).select().single()
@@ -62,7 +62,8 @@ export default function BookingDetail({ id, me }) {
     const t = DETAIL_TABLE[b.product]
     if (t) {
       const { booking_id, ...d } = detail
-      await supabase.from(t).upsert(clean({ ...d, booking_id: res.data.id }))
+      const r2 = await supabase.from(t).upsert(clean({ ...d, booking_id: res.data.id }, NOT_NULL[t]))
+      if (r2.error) return setMsg(`상세 저장 실패: ${r2.error.message}`)
     }
     setMsg('저장했어요.')
     if (!id) location.hash = `booking/${res.data.id}`
@@ -76,8 +77,8 @@ export default function BookingDetail({ id, me }) {
   }
 
   // 명단·항공·입금·지출: 한 줄 추가 / 고치기 / 지우기
-  const addRow = async (table, row) => { await supabase.from(table).insert(clean({ ...row, booking_id: id })); loadLists() }
-  const editRow = async (table, rid, patch) => { await supabase.from(table).update(clean(patch)).eq('id', rid); loadLists() }
+  const addRow = async (table, row) => { await supabase.from(table).insert(clean({ ...row, booking_id: id }, NOT_NULL[table])); loadLists() }
+  const editRow = async (table, rid, patch) => { await supabase.from(table).update(clean(patch, NOT_NULL[table])).eq('id', rid); loadLists() }
   const delRow = async (table, rid) => { if (confirm('이 줄을 지울까요?')) { await supabase.from(table).delete().eq('id', rid); loadLists() } }
 
   const p = b.product
