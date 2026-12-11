@@ -40,14 +40,14 @@ export default function Consults() {
           {['상담중', '보류', '예약됨', '취소'].map((s) => <option key={s} value={s}>{s} ({count(s)})</option>)}
         </select>
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-        <input placeholder="이름·전화·여행지 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input placeholder="이름·전화·여행지·웨딩홀 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="spacer" />
         <a className="btn primary" href="#consult/new">+ 상담 적기</a>
       </div>
       <div className="card">
         <table>
           <thead>
-            <tr><th>상담번호</th><th>상담일</th><th>신랑 · 신부</th><th>여행지</th><th>출발 예정</th><th>예식일</th><th>담당</th><th>진행</th></tr>
+            <tr><th>상담번호</th><th>상담일</th><th>신랑 · 신부</th><th>여행지</th><th>출발 예정</th><th>예식일</th><th>웨딩홀</th><th>담당</th><th>진행</th></tr>
           </thead>
           <tbody>
             {shown.map((c) => (
@@ -58,6 +58,7 @@ export default function Consults() {
                 <td>{c.destination}{c.duration ? ` ${c.duration}` : ''}</td>
                 <td>{c.depart_on}</td>
                 <td>{c.wedding_date}</td>
+                <td>{c.wedding_hall}</td>
                 <td>{c.staff?.name || c.manager_name}</td>
                 <td>
                   <span className={`tag s-${consultState(c)}`}>{consultState(c)}</span>

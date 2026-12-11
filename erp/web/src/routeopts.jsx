@@ -15,7 +15,7 @@ export function useRouteOptions() {
 }
 
 // 고르기 칸 + "직접입력"을 고르면 글 쓰는 칸이 열림. 목록에 없는 예전 값은 직접입력 칸에 그대로 보임
-export function RoutePicker({ value, onChange }) {
+export function RoutePicker({ value, onChange, placeholder = '경로를 직접 적어 주세요' }) {
   const opts = useRouteOptions()
   const [self, setSelf] = useState(false)
   const inList = !!value && opts.includes(value)
@@ -31,7 +31,7 @@ export function RoutePicker({ value, onChange }) {
         {opts.map((o) => <option key={o} value={o}>{o}</option>)}
         <option value={SELF}>직접입력</option>
       </select>
-      {typing && <input value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="경로를 직접 적어 주세요" autoFocus={self} />}
+      {typing && <input value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoFocus={self} />}
     </span>
   )
 }

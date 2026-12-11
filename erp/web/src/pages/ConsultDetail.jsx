@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase, clean, leaveGuard } from '../lib.js'
 import { FLAGS, CHANNEL, consultState } from './Consults.jsx'
+import { RoutePicker } from '../routeopts.jsx'
 
 // 상담 적기 / 상담 보기 — 예전 상담일지와 같은 칸 + "예약으로 넘기기"
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)
@@ -146,7 +147,7 @@ export default function ConsultDetail({ id, me }) {
         <div className="grid">
           <Field label="예식일"><input type="date" value={c.wedding_date} onChange={set('wedding_date')} /></Field>
           <Field label="예식시간"><input type="time" value={c.wedding_time} onChange={set('wedding_time')} /></Field>
-          <Field label="웨딩홀" wide><input value={c.wedding_hall} onChange={set('wedding_hall')} placeholder="예: OO웨딩홀" /></Field>
+          <Field label="웨딩홀" wide><RoutePicker value={c.wedding_hall} onChange={(v) => { setDirty(true); setC((o) => ({ ...o, wedding_hall: v })) }} placeholder="웨딩홀을 직접 적어 주세요" /></Field>
         </div>
 
         <h3>신혼여행 예정</h3>
