@@ -251,6 +251,106 @@ textarea.doc-in { display: block; resize: vertical; line-height: 1.5; border: 1p
   .doc-t, .doc-sign { break-inside: avoid; }
 }
 
+/* 허니문 예약확인서 (고객용) */
+.cf-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 6px 0 12px; border-bottom: 2px solid #1f2933; margin-bottom: 14px; }
+.cf-eyebrow { font-size: 10.5px; letter-spacing: 3px; color: var(--brand); font-weight: 700; }
+.cf-title { font-size: 26px; font-weight: 800; letter-spacing: 1px; color: #111; line-height: 1.25; }
+.cf-meta { display: flex; gap: 0; margin: 0; border: 1px solid #d9dde3; border-radius: 8px; overflow: hidden; }
+.cf-meta > div { padding: 6px 14px; min-width: 120px; }
+.cf-meta > div + div { border-left: 1px solid #d9dde3; }
+.cf-meta dt { font-size: 10.5px; color: #7b8794; }
+.cf-meta dd { margin: 2px 0 0; font-size: 13.5px; font-weight: 700; color: #111; }
+.cf-hello { font-size: 13.5px; line-height: 1.7; margin: 0 0 14px; color: #333; }
+.cf-hello b { font-size: 15px; color: #111; }
+.cf-hello em { font-style: normal; font-weight: 700; color: var(--brand); }
+.cf-sum { display: grid; grid-template-columns: 1.5fr 1.25fr 1fr; border: 1px solid #e3d5c2; background: #fcf8f2; border-radius: 10px; margin-bottom: 6px; }
+.cf-sum > div { padding: 10px 14px; min-width: 0; }
+.cf-sum > div + div { border-left: 1px solid #e3d5c2; }
+.cf-sum .cf-lbl { display: block; font-size: 11px; color: #8a6d4a; font-weight: 600; margin-bottom: 4px; }
+.cf-sum .big { font-size: 16px; font-weight: 800; color: #111; line-height: 1.35; }
+.cf-sum .mid { font-size: 13.5px; font-weight: 700; color: #111; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.cf-sum .mid .doc-in { width: 104px !important; }
+.cf-sub { font-size: 12px; color: #555; margin-top: 3px; }
+.cf-badge { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 10px; background: #fff; border: 1px solid #e3d5c2; color: #8a5a12; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.cf-badge .doc-in { width: 80px !important; color: inherit; border-bottom: 0; padding: 0; font-weight: 700; }
+.cf-warn { background: #fff4e5; border: 1px solid #f0b86e; color: #8a4b00; border-radius: 8px; padding: 8px 12px; margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; }
+.paper h4.cf-h { display: flex; align-items: center; gap: 8px; margin: 20px 0 8px; padding: 0 0 6px; border: 0; border-bottom: 1px solid #e4e7eb; font-size: 14.5px; font-weight: 800; color: #111; }
+.cf-h i { font-style: normal; font-size: 11px; color: #fff; background: var(--brand); border-radius: 4px; padding: 1px 6px; letter-spacing: 1px; }
+.cf-h-r { margin-left: auto; font-size: 12px; font-weight: 400; color: #555; }
+.cf-h-r b { font-size: 13px; color: #111; letter-spacing: 1px; margin-left: 4px; }
+.cf-t td .doc-in { max-width: none; }
+.cf-t { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 4px; }
+.cf-t th, .cf-t td { border: 0; border-bottom: 1px solid #e9ecf0; padding: 7px 8px; font-size: 13px; color: #111; white-space: normal; vertical-align: middle; text-align: left; }
+.cf-t thead th { background: #f6f7f9; font-size: 11.5px; color: #616e7c; font-weight: 600; border-bottom: 1px solid #d9dde3; }
+.cf-t tbody th { font-weight: 700; color: #3e4c59; font-size: 12.5px; background: #fafbfc; }
+.cf-t th small, .cf-t td small { font-size: 11px; color: #7b8794; font-weight: 400; }
+.cf-t td.c, .cf-t th.c { text-align: center; }
+.cf-t td.en { letter-spacing: .5px; }
+.cf-t td.t { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cf-t sup { color: var(--brand); font-size: 10px; margin-left: 1px; }
+.cf-air thead th { text-align: center; }
+.cf-op { font-size: 10.5px; color: #7b8794; margin-top: 1px; }
+.cf-foot-note { font-size: 11px; color: #7b8794; margin: 2px 0 0; }
+.cf-box { background: #f8f9fb; border-radius: 6px; padding: 8px 10px; }
+.cf-empty { color: #7b8794; margin: 4px 0; }
+.cf-edit { margin: 6px 0 0; font-size: 12px; }
+.cf-edit summary { cursor: pointer; color: #1d5fbf; display: inline-block; padding: 2px 0; }
+.cf-edit[open] summary { margin-bottom: 4px; }
+.cf-edit textarea.doc-in { margin-bottom: 4px; }
+.cf-stays { list-style: none; margin: 0; padding: 0; }
+.cf-stays li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #e9ecf0; }
+.cf-stays .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #1f2933; color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.cf-stays .what { flex: 1; min-width: 0; }
+.cf-stays .what b { display: block; font-size: 13.5px; color: #111; }
+.cf-stays .what small { display: block; font-size: 12px; color: #616e7c; margin-top: 1px; }
+.cf-stays .cf-badge { margin-top: 0; }
+.cf-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.cf-chips li { padding: 5px 12px 5px 10px; border-radius: 16px; background: #f4f6f8; border: 1px solid #e4e7eb; font-size: 12.5px; color: #1f2933; }
+.cf-chips li::before { content: '✓'; color: var(--brand); font-weight: 800; margin-right: 6px; }
+.cf-note { margin-top: 8px; padding: 8px 12px; border-left: 3px solid #f0b86e; background: #fffaf2; font-size: 12.5px; }
+.cf-note b { display: block; font-size: 12px; color: #8a4b00; margin-bottom: 2px; }
+.cf-pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.cf-pay > div { border: 1px solid #e4e7eb; border-radius: 10px; padding: 10px 14px; }
+.cf-pay .cf-lbl { display: block; font-size: 11.5px; color: #616e7c; margin-bottom: 2px; }
+.cf-pay b { font-size: 16px; color: #111; font-variant-numeric: tabular-nums; }
+.cf-pay .hot { background: #1f2933; border-color: #1f2933; }
+.cf-pay .hot .cf-lbl { color: #cbd2d9; }
+.cf-pay .hot b, .cf-pay .hot .doc-in { color: #fff; font-size: 18px; }
+.cf-pay .doc-in { font-weight: 700; }
+.cf-paybank th { width: 18%; }
+.cf-check { margin: 0; padding: 0; list-style: none; }
+.cf-check li { position: relative; padding: 4px 0 4px 20px; font-size: 12.5px; line-height: 1.6; color: #333; }
+.cf-check li::before { content: '!'; position: absolute; left: 0; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 10px; font-weight: 800; text-align: center; line-height: 14px; }
+.cf-thanks { margin-top: 18px; text-align: center; font-size: 13px; color: #8a6d4a; font-weight: 600; }
+@media print {
+  .cf-head { padding: 2px 0 8px; margin-bottom: 10px; }
+  .cf-title { font-size: 22px; }
+  .cf-hello { font-size: 12px; margin-bottom: 10px; }
+  .cf-hello b { font-size: 13.5px; }
+  .paper h4.cf-h { margin: 12px 0 6px; font-size: 13px; }
+  .cf-t th, .cf-t td { padding: 4px 6px; font-size: 11.5px; }
+  .cf-t td.t { font-size: 13px; }
+  .cf-sum .big { font-size: 14px; } .cf-sum .mid { font-size: 12.5px; }
+  .cf-stays li { padding: 3px 4px; }
+  .cf-stays .what b { font-size: 12px; } .cf-stays .what small { font-size: 10.5px; }
+  .cf-stays .n { width: 18px; height: 18px; font-size: 10px; }
+  .paper h4.cf-h { margin: 7px 0 4px; padding-bottom: 3px; }
+  .cf-head { margin-bottom: 8px; } .cf-hello { line-height: 1.55; margin-bottom: 8px; }
+  .cf-sum > div { padding: 7px 12px; }
+  .cf-t th, .cf-t td { padding: 3px 6px; }
+  .cf-chips li { padding: 3px 10px 3px 8px; font-size: 11.5px; }
+  .cf-pay { margin-bottom: 4px; } .cf-pay > div { padding: 6px 12px; }
+  .cf-check li { padding: 1px 0 1px 20px; font-size: 11.5px; } .cf-check li::before { top: 3px; }
+  .cf-thanks { margin-top: 6px; font-size: 12px; }
+  .cf-title { font-size: 20px; } .cf-head { padding-bottom: 6px; }
+  .doc-foot { margin-top: 8px; padding-top: 5px; }
+  .cf-foot-note { font-size: 10px; }
+  .cf-pay b { font-size: 14px; } .cf-pay .hot b { font-size: 16px; }
+  .cf-sum, .cf-pay .hot, .cf-h i, .cf-stays .n, .cf-check li::before, .cf-t thead th, .cf-chips li { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cf-pay .hot .print-only-inline { color: #fff; }
+  .cf-t, .cf-stays li, .cf-pay, .cf-sum { break-inside: avoid; }
+}
+
 /* 허니문 정산서 */
 .settle-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .settle-bar h2 { margin: 0 12px 0 0; font-size: 18px; }

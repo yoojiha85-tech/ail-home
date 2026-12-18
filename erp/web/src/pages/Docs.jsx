@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, won, PAY_KIND } from '../lib.js'
+import { parsePnr, splitStays, splitItems, prettyDate, AIRPORT } from '../docparse.js'
 
 // 계약서 · 예약확인서 · 예약의뢰서
 // 예약 정보(이름·날짜·금액·항공)는 자동으로 채워지고, 서류에만 쓰는 칸(호텔·식사·약관 등)은 여기서 적어 저장.
@@ -121,11 +122,11 @@ export default function Docs({ id, kind = 'contract' }) {
   const changed = (k) => data[k] !== undefined && data[k] !== auto[k]
 
   // 화면에선 입력칸, 인쇄하면 글자만
-  const F = ({ k, w, ph, area, rows = 3, cls = '' }) => {
+  const F = ({ k, w, ph, area, rows = 3, cls = '', fmt }) => {
     const c = `doc-in ${changed(k) ? 'chg' : ''} ${cls}`
     if (!area) return (<>
       <input className={`${c} no-print`} value={v(k)} placeholder={ph || ' '} onChange={(e) => put(k, e.target.value)} style={w ? { width: w } : undefined} />
-      <span className="print-only-inline">{v(k)}</span>
+      <span className="print-only-inline">{fmt ? fmt(v(k)) : v(k)}</span>
     </>)
     const lines = String(v(k)).split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / 90)), 0)
     return (<>
@@ -219,49 +220,7 @@ export default function Docs({ id, kind = 'contract' }) {
           </div>
         </>)}
 
-        {kind === 'confirm' && (<>
-          <div className="doc-title">허니문 예약확인서 <small>발행일 {F({ k: 'doc_date', w: 110 })}</small></div>
-          <p className="doc-lead">{v('groom_ko')}{v('bride_ko') && ` · ${v('bride_ko')}`} 님, 아일항공여행사에서 예약해 주셔서 감사합니다. 아래 내용으로 예약이 확정되었습니다.</p>
-          <table className="doc-t">
-            <tbody>
-              <tr><th>예약번호</th><td>{v('booking_code')}</td><th>담당자</th><td>{F({ k: 'staff_name' })} ({COMPANY.tel})</td></tr>
-              <tr><th>여행상품</th><td colSpan={3}>{F({ k: 'title' })}</td></tr>
-              <tr><th>여행기간</th><td colSpan={3}>{F({ k: 'depart_on', w: 110 })} ~ {F({ k: 'return_on', w: 110 })} ({F({ k: 'period', w: 90 })})</td></tr>
-            </tbody>
-          </table>
-          <h4>여행자</h4>
-          <table className="doc-t">
-            <thead><tr><th></th><th>한글 이름</th><th>영문 이름 (여권과 같아야 해요)</th><th>연락처</th></tr></thead>
-            <tbody>
-              <tr><th>신랑</th><td>{F({ k: 'groom_ko' })}</td><td>{F({ k: 'groom_en' })}</td><td>{F({ k: 'groom_phone' })}</td></tr>
-              <tr><th>신부</th><td>{F({ k: 'bride_ko' })}</td><td>{F({ k: 'bride_en' })}</td><td>{F({ k: 'bride_phone' })}</td></tr>
-            </tbody>
-          </table>
-          <h4>항공</h4>
-          {F({ k: 'pnr_text', area: true, rows: 5, cls: 'mono', ph: '항공 예약 내용 (예: KE 937 07DEC ICN-VIE 11:55-16:55)' })}
-          {!v('pnr_text') && v('flights') && <pre className="doc-pre">{v('flights')}</pre>}
-          <h4>호텔 · 일정</h4>
-          {F({ k: 'hotels', area: true, rows: 3 })}
-          <h4>포함 사항 · 특전</h4>
-          {F({ k: 'benefits', area: true, rows: 2 })}
-          {F({ k: 'local_notes', area: true, rows: 3, ph: '현지 지불 사항 (예: 비엔나 가이드 투어 1인 100유로 현지 직불)' })}
-          <h4>요금</h4>
-          <table className="doc-t">
-            <tbody>
-              <tr><th>총 여행요금</th><td>{F({ k: 'total' })}</td><th>입금하신 금액</th><td>{F({ k: 'paid' })}</td></tr>
-              <tr><th>남은 금액</th><td><b>{F({ k: 'balance' })}</b></td><th>잔금 마감일</th><td>{F({ k: 'final_due', w: 110 })}</td></tr>
-              <tr><th>입금 계좌</th><td colSpan={3}>{F({ k: 'account' })}</td></tr>
-            </tbody>
-          </table>
-          <h4>꼭 확인해 주세요</h4>
-          {F({ k: 'confirm_notes', area: true, rows: 4, ph: '', cls: 'small' })}
-          {!data.confirm_notes && <ul className="doc-ul">
-            <li>여권 영문 이름이 위와 다르면 바로 알려 주세요. 발권 후 이름을 바꾸면 수수료가 생길 수 있어요.</li>
-            <li>여권 남은 기간이 출발일 기준 6개월 이상인지 확인해 주세요.</li>
-            <li>취소·변경은 계약서의 특별약관을 따릅니다.</li>
-          </ul>}
-          <div className="doc-foot">{COMPANY.name} · {COMPANY.addr} · T.{COMPANY.tel} · F.{COMPANY.fax}</div>
-        </>)}
+        {kind === 'confirm' && <Confirm F={F} v={v} data={data} />}
 
         {kind === 'request' && (<>
           <div className="doc-title">&lt;&lt; 허니문 예약 의뢰서 &gt;&gt;</div>
@@ -298,4 +257,161 @@ export default function Docs({ id, kind = 'contract' }) {
       </div>
     </section>
   )
+}
+
+// ───────── 허니문 예약확인서 (고객용) ─────────
+// 위에서 아래로: 인사 → 한눈에 요약 → 여행자 → 항공 → 숙박 → 포함사항 → 요금 → 꼭 확인
+// 항공·호텔·포함사항은 줄글을 표/목록으로 바꿔 보여 주고, 원문은 "고치기"를 눌러 수정.
+const NOTES = [
+  '여권 영문 이름이 위와 다르면 바로 알려 주세요. 발권 후 이름을 바꾸면 수수료가 생길 수 있어요.',
+  '여권 남은 기간이 출발일 기준 6개월 이상인지 확인해 주세요.',
+  '취소·변경은 계약서의 특별약관을 따릅니다.',
+]
+const addD = (d, n) => { if (!d) return ''; const x = new Date(`${d}T00:00:00`); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
+const md = (d) => prettyDate(d, false)
+
+function Edit({ label, open, children }) {
+  return (
+    <details className="cf-edit no-print" open={open}>
+      <summary>✏️ {label}</summary>
+      {children}
+    </details>
+  )
+}
+
+function Confirm({ F, v, data }) {
+  const pnrSrc = v('pnr_text')
+  const air = parsePnr(pnrSrc, v('depart_on') || v('doc_date'))
+  const stays = splitStays(v('hotels'))
+  const items = splitItems(v('benefits'))
+  const notes = data.confirm_notes ? String(data.confirm_notes).split('\n').map((x) => x.replace(/^[-*•·]\s*/, '').trim()).filter(Boolean) : NOTES
+  const names = [v('groom_ko'), v('bride_ko')].filter(Boolean).join(' · ')
+
+  // 검수: 항공 날짜와 여행기간이 맞는지 (화면에만 보임)
+  const warn = []
+  if (air?.segs.length) {
+    const first = air.segs[0]; const last = air.segs[air.segs.length - 1]
+    const backOn = addD(last.date, last.plus)
+    if (v('depart_on') && first.date !== v('depart_on')) warn.push(`첫 항공편 날짜(${md(first.date)})와 출발일(${md(v('depart_on'))})이 달라요.`)
+    if (v('return_on') && backOn !== v('return_on')) warn.push(`마지막 항공편 도착(${md(backOn)})과 여행기간 도착일(${md(v('return_on'))})이 달라요.`)
+  }
+
+  return (<>
+    <div className="cf-head">
+      <div>
+        <div className="cf-eyebrow">HONEYMOON CONFIRMATION</div>
+        <div className="cf-title">허니문 예약확인서</div>
+      </div>
+      <dl className="cf-meta">
+        <div><dt>예약번호</dt><dd>{v('booking_code') || '-'}</dd></div>
+        <div><dt>발행일</dt><dd>{F({ k: 'doc_date', w: 110, fmt: (d) => prettyDate(d) })}</dd></div>
+      </dl>
+    </div>
+
+    <div className="cf-hello">
+      <b>{names || '고객'} 님,</b> 아일항공여행사에서 예약해 주셔서 감사합니다.<br />
+      아래 내용으로 허니문 예약이 <em>확정</em>되었습니다.
+    </div>
+
+    <div className="cf-sum">
+      <div className="cf-sum-main">
+        <span className="cf-lbl">여행상품</span>
+        <div className="big">{F({ k: 'title' })}</div>
+      </div>
+      <div>
+        <span className="cf-lbl">여행기간</span>
+        <div className="mid">
+          {F({ k: 'depart_on', w: 104, fmt: (d) => prettyDate(d) })} ~ {F({ k: 'return_on', w: 104, fmt: (d) => prettyDate(d, false) })}
+        </div>
+        <div className="cf-badge">{F({ k: 'period', w: 90 })}</div>
+      </div>
+      <div>
+        <span className="cf-lbl">담당자</span>
+        <div className="mid">{F({ k: 'staff_name', w: 110 })}</div>
+        <div className="cf-sub">T. {COMPANY.tel}</div>
+      </div>
+    </div>
+    {warn.length > 0 && <div className="cf-warn no-print">⚠️ 확인해 주세요 (인쇄엔 안 나와요)<br />{warn.map((w) => <div key={w}>· {w}</div>)}</div>}
+
+    <h4 className="cf-h"><i>01</i>여행자</h4>
+    <table className="cf-t">
+      <colgroup><col style={{ width: '13%' }} /><col style={{ width: '22%' }} /><col style={{ width: '37%' }} /><col style={{ width: '28%' }} /></colgroup>
+      <thead><tr><th></th><th>한글 이름</th><th>영문 이름 <small>(여권 기준)</small></th><th>연락처</th></tr></thead>
+      <tbody>
+        <tr><th>신랑</th><td>{F({ k: 'groom_ko' })}</td><td className="en">{F({ k: 'groom_en' })}</td><td>{F({ k: 'groom_phone' })}</td></tr>
+        <tr><th>신부</th><td>{F({ k: 'bride_ko' })}</td><td className="en">{F({ k: 'bride_en' })}</td><td>{F({ k: 'bride_phone' })}</td></tr>
+      </tbody>
+    </table>
+
+    <h4 className="cf-h"><i>02</i>항공 일정{air?.locator && <span className="cf-h-r">항공 예약번호 <b>{air.locator}</b></span>}</h4>
+    {air ? (
+      <table className="cf-t cf-air">
+        <colgroup><col style={{ width: '17%' }} /><col style={{ width: '22%' }} /><col style={{ width: '29%' }} /><col style={{ width: '16%' }} /><col style={{ width: '16%' }} /></colgroup>
+        <thead><tr><th>날짜</th><th>항공편</th><th>구간</th><th>출발</th><th>도착</th></tr></thead>
+        <tbody>
+          {air.segs.map((s, i) => (
+            <tr key={i}>
+              <td className="c">{md(s.date)}</td>
+              <td><b>{s.flight}</b> <small>{s.airline}</small>{s.operated && <div className="cf-op">실제 운항 {s.operated}</div>}</td>
+              <td>{AIRPORT[s.from] || s.from} <small>{s.from}</small> → {AIRPORT[s.to] || s.to} <small>{s.to}</small></td>
+              <td className="c t">{s.dep}</td>
+              <td className="c t">{s.arr}{s.plus > 0 && <sup>+{s.plus}</sup>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : pnrSrc ? <div className="doc-print mono cf-box">{pnrSrc}</div>
+      : v('flights') ? <pre className="doc-pre">{v('flights')}</pre> : <p className="cf-empty">항공 일정은 확정되면 따로 안내해 드려요.</p>}
+    {air && <p className="cf-foot-note">모든 시간은 현지 시간이에요. <sup>+1</sup> 은 다음 날 도착이에요.</p>}
+    <Edit label="항공 예약 원문(PNR) 붙여넣기 · 고치기" open={!pnrSrc}>
+      {F({ k: 'pnr_text', area: true, rows: 5, cls: 'mono', ph: '항공 예약 내용을 그대로 붙여넣으면 위에 표로 바뀌어요 (예: 3  EK 323 U 11APR 7 ICNDXB HK2  2355 0425  12APR)' })}
+    </Edit>
+
+    <h4 className="cf-h"><i>03</i>숙박</h4>
+    {stays.length ? (
+      <ol className="cf-stays">
+        {stays.map((s, i) => (
+          <li key={i}>
+            <span className="n">{i + 1}</span>
+            <div className="what"><b>{s.name}</b>{(s.room || s.meal) && <small>{[s.room, s.meal].filter(Boolean).join(' · ')}</small>}</div>
+            {s.nights && <span className="cf-badge">{s.nights}박</span>}
+          </li>
+        ))}
+      </ol>
+    ) : <p className="cf-empty">숙박 정보는 확정되면 따로 안내해 드려요.</p>}
+    <Edit label="숙박 내용 고치기 (호텔마다 + 로 나눠 적기)" open={!v('hotels')}>
+      {F({ k: 'hotels', area: true, rows: 2, ph: '예: 럭스 그랑고브(주니어 스윗/HB) 2박+포시즌(가든 풀 빌라/HB) 2박' })}
+    </Edit>
+
+    <h4 className="cf-h"><i>04</i>포함 사항 · 특전</h4>
+    {items.length ? <ul className="cf-chips">{items.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="cf-empty">포함 사항은 따로 안내해 드려요.</p>}
+    {v('local_notes') && <div className="cf-note"><b>현지에서 내실 금액</b><div className="doc-print">{v('local_notes')}</div></div>}
+    <Edit label="포함 사항 · 현지 지불 고치기" open={!v('benefits')}>
+      {F({ k: 'benefits', area: true, rows: 2, ph: '쉼표(,)로 나눠 적기. 예: 허니문 사은품 택1, 핵심 3종 투어, 리조트 간 이동' })}
+      {F({ k: 'local_notes', area: true, rows: 2, ph: '현지 지불 사항 (예: 비엔나 가이드 투어 1인 100유로 현지 직불)' })}
+    </Edit>
+
+    <h4 className="cf-h"><i>05</i>요금</h4>
+    <div className="cf-pay">
+      <div><span className="cf-lbl">총 여행요금</span><b>{F({ k: 'total' })}</b></div>
+      <div><span className="cf-lbl">입금하신 금액</span><b>{F({ k: 'paid' })}</b></div>
+      <div className="hot"><span className="cf-lbl">남은 금액</span><b>{F({ k: 'balance' })}</b></div>
+    </div>
+    <table className="cf-t cf-paybank">
+      <colgroup><col style={{ width: '18%' }} /><col /></colgroup>
+      <tbody>
+        <tr><th>잔금 마감일</th><td>{F({ k: 'final_due', w: 110, fmt: (d) => prettyDate(d) })} <small className="muted">까지 입금해 주세요</small></td></tr>
+        <tr><th>입금 계좌</th><td>{F({ k: 'account' })}</td></tr>
+      </tbody>
+    </table>
+
+    <h4 className="cf-h"><i>06</i>꼭 확인해 주세요</h4>
+    <ul className="cf-check">{notes.map((n) => <li key={n}>{n}</li>)}</ul>
+    <Edit label="안내 문구 바꾸기 (줄마다 한 가지, 비우면 기본 문구)">
+      {F({ k: 'confirm_notes', area: true, rows: 4, cls: 'small', ph: NOTES.join('\n') })}
+    </Edit>
+
+    <div className="cf-thanks">행복한 허니문이 되도록 끝까지 함께하겠습니다.</div>
+    <div className="doc-foot">{COMPANY.name} · {COMPANY.addr} · T.{COMPANY.tel} · F.{COMPANY.fax}</div>
+  </>)
 }
